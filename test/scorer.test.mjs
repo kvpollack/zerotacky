@@ -6,8 +6,9 @@ const ROOT = process.env.ZT_ROOT || '..';
 const M = await import(`${ROOT}/components/scorer/scorerModel.ts`);
 
 describe('navTabs', () => {
-  test('admin sees all four tabs in order', () => {
-    assert.deepEqual(M.navTabs('admin').map((t) => t.id), ['judge', 'pitcrew', 'standings', 'setup']);
+  test('admin sees all five tabs in order; Control is the promoter\'s alone', () => {
+    assert.deepEqual(M.navTabs('admin').map((t) => t.id), ['judge', 'pitcrew', 'standings', 'control', 'setup']);
+    for (const role of ['judge', 'pitcrew', 'spectator']) assert.ok(!M.navTabs(role).some((t) => t.id === 'control'));
   });
   test('judge: no setup; pit crew: no judge pad or setup', () => {
     assert.deepEqual(M.navTabs('judge').map((t) => t.id), ['judge', 'pitcrew', 'standings']);
@@ -26,6 +27,7 @@ describe('sheetLabel', () => {
   test('judge and pit crew read the event number of the count', () => {
     assert.equal(M.sheetLabel('judge', { event: ev, eventCount: 5 }), 'E3 of 5');
     assert.equal(M.sheetLabel('pitcrew', { event: ev }), 'E3');
+    assert.equal(M.sheetLabel('control', { event: ev, eventCount: 5 }), 'E3 of 5');
     assert.equal(M.sheetLabel('judge', { event: null, eventCount: 5 }), 'No event');
   });
   test('standings and setup', () => {
@@ -63,6 +65,8 @@ describe('tv control / ordinal', () => {
   test('tvControlWord', () => {
     assert.equal(M.tvControlWord('idle'), '');
     assert.equal(M.tvControlWord('saving'), 'Sending');
+    assert.equal(M.tvControlWord('sent'), 'Live on TV');
+    assert.equal(M.tvControlWord('queued'), 'Not on the TV yet');
     assert.equal(M.tvControlWord('error'), 'Not sent');
     assert.equal(M.tvControlWord('offline'), 'Join the meet to drive the TV');
   });

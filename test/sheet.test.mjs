@@ -35,10 +35,11 @@ describe('sheet parts', () => {
     assert.match(html, /font-wordmark/);
     assert.ok(!/fill="#/.test(html));
   });
-  test('NO LIFT is a light key with an X glyph and a red-pen border; GOOD LIFT is an ink fill', () => {
+  test('both judge keys are solid: NO LIFT a red-pen fill with an X glyph (Kurt 11/27), GOOD LIFT an ink fill', () => {
     const no = renderToStaticMarkup(React.createElement(K.default));
-    assert.match(no, /bg-sheet/);
-    assert.match(no, /border-redpen/);
+    assert.match(no, /bg-redpen/);
+    assert.match(no, /text-redpen-label/);
+    assert.ok(!/bg-sheet|border-redpen/.test(no));
     assert.match(no, /✕|&#x2715;|\u2715/);
     const good = renderToStaticMarkup(React.createElement(K.GoodLiftKey));
     assert.match(good, /bg-ink/);

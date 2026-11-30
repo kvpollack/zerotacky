@@ -193,6 +193,19 @@ export async function getTvControl(client: SyncClient, meetId: string): Promise<
   }
 }
 
+/** The same row for the scorer's Control tab (UI group B, 11/30), which has to tell "no row yet" from "could not ask":
+ *  an empty answer or a 404 (a server before 036) is null, any other failure is thrown. The TV keeps `getTvControl`,
+ *  where a failed read rightly falls back to the link's own sheet. */
+export async function readTvControlStrict(client: SyncClient, meetId: string): Promise<TvControlRow | null> {
+  try {
+    const rows = await client.select<TvControlRow>('tv_control', `meet_id=eq.${meetId}&limit=1`);
+    return rows[0] ?? null;
+  } catch (e) {
+    if ((e as { status?: number } | null)?.status === 404) return null;
+    throw e;
+  }
+}
+
 export async function setTvControl(client: SyncClient, row: Omit<TvControlRow, 'updated_at'>): Promise<void> {
   await client.upsert('tv_control', [{ ...row, updated_at: new Date().toISOString() } as unknown as Record<string, unknown>], 'meet_id');
 }

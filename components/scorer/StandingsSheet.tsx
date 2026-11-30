@@ -1,6 +1,7 @@
 'use client';
 // Phase 5 (11/2): Standings as the Sheet B card at phone width (approved mockup scorer_results.html): place, athlete,
-// one pen column per event, total in pen; a scratched athlete is struck through in red pen. The current event's
+// one pen column per event at the regular weight, the total in ink bold one step larger because it decides the placing
+// (UI group B, 11/30, part 2 S34); a scratched athlete is struck through in red pen. The current event's
 // breakdown follows as a ruled list; the TV layout (projector) widens the type and adds each event's display.
 import React from 'react';
 import type { Division, EventDef, Meet } from '@/lib/types';
@@ -29,7 +30,7 @@ export default function StandingsSheet({ currentDivision, currentEvent, eventSco
   const tv = layout === 'tv';
   const tiebreak = meet.tiebreakerRule === 'event_wins' ? 'Event Wins' : 'Final Event';
   const evCol = tv ? 'minmax(64px,auto)' : '26px';
-  const cols = `${tv ? '44px' : '30px'} minmax(0,1fr) repeat(${events.length}, ${evCol}) ${tv ? '72px' : '42px'}`;
+  const cols = `${tv ? '44px' : '30px'} minmax(0,1fr) repeat(${events.length}, ${evCol}) ${tv ? '84px' : '56px'}`;
   const num = tv ? 'text-[20px]' : 'text-[13px]';
   const scored = currentEvent ? eventScores.filter((s) => s.points > 0).length : 0;
 
@@ -56,12 +57,12 @@ export default function StandingsSheet({ currentDivision, currentEvent, eventSco
                   {events.map((ev) => {
                     const b = row.eventBreakdown?.[ev.id];
                     return (
-                      <LR key={ev.id} center className={`flex-col !items-center ${num} ${b ? 'text-pen' : 'text-ink-muted'}`}>
+                      <LR key={ev.id} center className={`flex-col !items-center font-normal ${num} ${b ? 'text-pen' : 'text-ink-muted'}`}>
                         {b ? <>{b.points}{tv && <span className={`block text-[10px] leading-none ${CAP}`}>{b.display}</span>}</> : '\u2013'}
                       </LR>
                     );
                   })}
-                  <LR center className={`text-pen font-bold ${tv ? 'text-[24px]' : 'text-[15px]'}`}>{row.totalPoints}</LR>
+                  <LR center data-testid="total-pts" className={`text-ink font-bold ${tv ? 'text-[28px]' : 'text-[17px]'}`}>{row.totalPoints}</LR>
                 </>
               )}
             </div>

@@ -10,7 +10,7 @@ import { normalizeUnits } from '../units';
 import type { PublishExtra } from './mapping';
 import { enqueue, groupByTable, removeFlushed, readQueue, writeQueue } from './queue';
 import type { QueueItem } from './queue';
-import { publishMeet, fetchMeetByJoinCode, fetchMeetBySlug, pullChanges, fetchMeetConfig, checkAdminPin, revokeGrant, getTvControl, type MeetConfig } from './meetApi';
+import { publishMeet, fetchMeetByJoinCode, fetchMeetBySlug, pullChanges, fetchMeetConfig, checkAdminPin, revokeGrant, readTvControlStrict, type MeetConfig } from './meetApi';
 import type { RemoteMeet, LiveStateRow, TvControlRow } from './meetApi';
 
 export const LINK_KEY = 'ZEROTACKY_SYNC_LINK_V1';
@@ -435,9 +435,10 @@ export class SyncController {
     this.persistQueue();
     this.setStatus({});
   }
+  // Throws when the server cannot be asked (offline), so the Control tab never prints a default as if it were read.
   async readTvControl(): Promise<TvControlRow | null> {
     if (!this.link) return null;
-    return getTvControl(this.o.client, this.link.meetId);
+    return readTvControlStrict(this.o.client, this.link.meetId);
   }
 
   // Parents before children so FK checks pass (athlete row before its result).

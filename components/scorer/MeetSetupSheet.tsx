@@ -148,12 +148,11 @@ export default function MeetSetupSheet(props: MeetSetupSheetProps) {
   );
 }
 
-/** Index strip: the open section spells its name, the others show their number. */
+/** Index strip: every section shows its number over a short word (UI group B, 11/30, part 2 S33: it used to spell
+ *  only the open section and leave the other five as bare numbers). The full name heads the section below. */
 function SectionStrip({ section, setSection }: { section: SetupSectionId; setSection: (id: SetupSectionId) => void }) {
-  const idx = Math.max(0, SETUP_SECTIONS.findIndex((s) => s.id === section));
-  const cols = SETUP_SECTIONS.map((_, i) => (i === idx ? '1fr' : '36px')).join(' ');
   return (
-    <div role="tablist" aria-label="Setup section" className="zt-block" style={{ gridTemplateColumns: cols }}>
+    <div role="tablist" aria-label="Setup section" className="zt-block" style={{ gridTemplateColumns: `repeat(${SETUP_SECTIONS.length}, minmax(0,1fr))` }}>
       {SETUP_SECTIONS.map((s) => {
         const on = s.id === section;
         return (
@@ -162,11 +161,12 @@ function SectionStrip({ section, setSection }: { section: SetupSectionId; setSec
             type="button"
             role="tab"
             aria-selected={on}
+            aria-label={`${s.n}. ${s.label}`}
             onClick={() => setSection(s.id)}
-            className={`min-h-[40px] px-2 flex items-center justify-center gap-2 font-sheet uppercase font-bold text-[12px] ${on ? '!bg-ink text-sheet' : 'text-ink'}`}
+            className={`min-h-[44px] px-0.5 flex flex-col items-center justify-center gap-0.5 font-sheet uppercase font-bold ${on ? '!bg-ink text-sheet' : 'text-ink'}`}
           >
-            <span className="text-[14px]">{s.n}</span>
-            {on && <span className="min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{s.label}</span>}
+            <span className="text-[13px] leading-none">{s.n}</span>
+            <span className="text-[10px] leading-none max-w-full whitespace-nowrap overflow-hidden">{s.short}</span>
           </button>
         );
       })}
@@ -218,18 +218,18 @@ function MeetDetails(props: MeetSetupSheetProps) {
       <Sec right={isDemo ? 'This is a demo meet' : 'This is a real meet'}>{stepNo(props, 'meet')}. Meet Details &amp; Rules</Sec>
       <Form>
         <Field label="Meet Name" wide>
-          <TextInput type="text" value={meet.name} onChange={(e) => handleNameChange(e.target.value)} placeholder="e.g. Keystone State Strongman 2026" />
+          <TextInput type="text" value={meet.name} onChange={(e) => handleNameChange(e.target.value)} placeholder="e.g. Keystone Open 2026" />
         </Field>
         <Field label="Meet Date">
           <TextInput type="date" value={meet.date || ''} onChange={(e) => updateMeetConfig({ date: e.target.value })} />
         </Field>
-        <Field label="Admin PIN (4–6 Digits)">
+        <Field label="Admin PIN (4–6 Digits)" note={meet.adminPin ? undefined : 'Empty: this phone does not hold the PIN (it joined by code or opened a demo). Publishing keeps the PIN the meet already has; set one here before a first publish.'}>
           <TextInput
             type="text"
             inputMode="numeric"
             maxLength={6}
             value={meet.adminPin ?? ''}
-            placeholder="Set on the publishing phone"
+            placeholder="4 to 6 digits"
             onChange={(e) => updateMeetConfig({ adminPin: e.target.value.replace(/\D/g, '').slice(0, 6) })}
             onBlur={() => {
               // R1: an absent PIN (phone that joined by code) stays absent; a typed PIN shorter than 4 digits resets
@@ -247,7 +247,7 @@ function MeetDetails(props: MeetSetupSheetProps) {
             onChange={(e) => setSlugDraft(e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 60))}
             onBlur={commitSlug}
             onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-            placeholder="meet-slug"
+            placeholder="e.g. keystone-open-2026"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -262,6 +262,7 @@ function MeetDetails(props: MeetSetupSheetProps) {
           <fieldset disabled={unitsLocked} className="min-w-0 disabled:opacity-60">
             <KeyGroup
               ariaLabel="Units"
+              describedBy={unitsLocked ? 'units-locked-why' : undefined}
               options={UNITS_KEY_OPTIONS}
               value={units}
               onChange={(v) => {
@@ -276,7 +277,7 @@ function MeetDetails(props: MeetSetupSheetProps) {
             />
           </fieldset>
           {unitsLocked
-            ? <Note className="text-ink">Locked: this meet has results. Weights and marks stay in {units === 'metric' ? 'kilograms and meters' : 'pounds and feet'}.</Note>
+            ? <Note id="units-locked-why" className="text-ink">Locked: this meet has results. Weights and marks stay in {units === 'metric' ? 'kilograms and meters' : 'pounds and feet'}.</Note>
             : <Note>Every weight, course and mark in this meet is typed in these units. Switching converts nothing: it resets the plate inventory and clears every stored weight, course and rising-bar step so they are re-entered in the new unit.</Note>}
           {pendingUnits && flipPlan && (
             <div role="alertdialog" aria-labelledby="units-flip-title" className="mt-2 border-2 border-ink p-2" data-testid="units-flip-confirm">
@@ -652,7 +653,7 @@ function Stations(props: MeetSetupSheetProps) {
           return (
             <React.Fragment key={st.id}>
               <Line cols="36px 1fr auto 36px">
-                <C className="justify-center font-bold text-pen">{st.id}</C>
+                <C className="justify-center font-bold text-ink">{st.id}</C>
                 <C><TextInput type="text" value={st.label} onChange={(e) => updateStation(st.id, { label: e.target.value })} aria-label={`Station ${st.id} label`} className="!text-[13px]" /></C>
                 <C className={`text-[10px] whitespace-nowrap ${CAP}`}>{assigned.length} div{assigned.length === 1 ? '' : 's'} · {ath} ath</C>
                 <IconKey disabled={stations.length <= 1} onClick={() => removeStation(st.id)} title={stations.length <= 1 ? 'At least 1 station required' : `Remove ${st.label}`} aria-label={`Remove ${st.label}`}><X /></IconKey>
@@ -680,7 +681,7 @@ function Stations(props: MeetSetupSheetProps) {
             return (
               <div key={div.id} className="px-2 py-1.5">
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[13px] font-bold text-pen min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{div.name}</span>
+                  <span className="text-[13px] font-bold text-ink min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{div.name}</span>
                   <span className={`text-[10px] whitespace-nowrap ${CAP}`}>{athleteCount(div.id)} ath</span>
                 </div>
                 <KeyGroup ariaLabel={`Station for ${div.name}`} options={stations.map((s) => ({ value: s.id, label: s.label }))} value={div.flight} onChange={(v) => updateDivision(div.id, { flight: v })} />
@@ -710,7 +711,7 @@ function StationEventOrder({ station, events, updateStation }: { station: Statio
         <ol className="mt-1 border-2 border-rule">
           {ordered.map((ev, idx) => (
             <li key={ev.id} className="grid grid-cols-[22px_1fr_28px_28px] items-center min-h-[30px] border-b border-rule last:border-b-0">
-              <span className="text-[11px] font-bold text-pen text-center">{idx + 1}.</span>
+              <span className="text-[11px] font-bold text-ink text-center">{idx + 1}.</span>
               <span className="min-w-0 truncate text-[12px] font-bold"><span className={CAP}>Ev {ev.eventNumber}</span> {ev.name}</span>
               <IconKey disabled={idx === 0} onClick={() => move(ev.id, -1)} aria-label={`Run ${ev.name} earlier on ${station.label}`} className="!min-h-[30px]"><ChevronUp className="w-3.5 h-3.5" /></IconKey>
               <IconKey disabled={idx === ordered.length - 1} onClick={() => move(ev.id, 1)} aria-label={`Run ${ev.name} later on ${station.label}`} className="!min-h-[30px]"><ChevronDown className="w-3.5 h-3.5" /></IconKey>

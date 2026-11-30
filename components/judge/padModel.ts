@@ -16,6 +16,12 @@ export type AttemptEntry = { kind: AttemptKind; at: number; split?: number; weig
 export type SyncState = 'off' | 'idle' | 'syncing' | 'offline' | 'error';
 export type SyncStatus = { state: SyncState; pending: number; lastSyncAt: number | null; error: string | null; denied?: boolean; held?: number };
 
+/** Height of the pinned judge-key bar inside the scorer shell: 112 px keys, 8 px padding each side, 2 px top rule.
+ *  The shell reserves the same height at the end of the page so the last key above it can always be scrolled clear. */
+export const JUDGE_BAR_PX = 130;
+/** Bars fixed to the bottom of the scorer (the nav strip, the judge keys) sit on the sheet's own frame: 8 px of ground
+ *  each side, plus the 16 px ruler from 600 px up. `--zt-strip` (the nav strip's height) is set by ScorerFrame. */
+export const FIXED_BAR = 'fixed left-2 right-2 min-[600px]:left-6 z-30 bg-sheet border-x-2 border-t-2 border-rule';
 export const IMPLEMENT_DEFAULT = 5;
 
 /** mm:ss.d, like the mockup's 00:42.6. Negative or NaN reads as zero. */
