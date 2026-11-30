@@ -8,6 +8,13 @@ mail live. M0 through M5 are done; M6 is done except one line (below). The 11/3 
 22 shipped. Live main `c6155e98` (11/13, archive refresh workflow green on prod) with UI pass 1 queued on top (11/18); before that `c86ee6b1` (11/12: kg / m, 059 to 061: a meet picks pounds and feet or kilograms and meters once, locked after the first result; labels follow it everywhere; numbers stored as entered; PR board and group picker normalise across shows; adopted kg-only archive shows stay metric; scope note `audits/slate-2026-11-12-kg-m-scope.md`). Astra kg / m audit closed, 10 of 10 + D1 / D2 (061, notes "kg / m audit fixes"); live multi-device recheck 30 of 30 on 5 browser contexts (phone, tablet, desktop). 845 tests. Astra GP audit (11/10) closed, 13 of 13 fixed. Jess has the gym and meet invite links and the feature email (11/10). The product is feature-complete against this plan; what is left is Kurt's set-up list and the held items, so the next step is a dry run, not a build.
 
 **Shipped since the 10/21 entries below (newest first)**
+- 11/30 UI group B, meet day and scorer (no migration; part 2 S27 to S35): the scorer strip and the GOOD / NO keys are
+  fixed to the bottom of the phone, with the clock keys under the clock, so a 667 px phone judges without scrolling;
+  NO REP is solid red; LOCK SCORE is the pen key; the TV keys moved to an admin Control tab with a "TV now" line read
+  from the server and a word that is proved by reading the row back ("Live on TV", "Not on the TV yet", "Not sent");
+  44 px station and select targets, no zone ruler under 600 px; Meet Setup steps are labelled; TOTAL is ink bold; the
+  join page has four equal role keys and says what joining replaces. Dry run on staging 36 of 36 (offline and
+  throttled judge included); 901 tests; notes "UI group B". Group C (public content order) is next.
 - 11/27 UI group A, defects and pass 1 corrections (no migration; part 2 S2, S3, S4, S6, S12, S23, S24, S26): checkboxes
   and selects follow the sheet mode; no grey slabs in ruled blocks with a short last row; typed values are ink and
   placeholders are muted examples ("e.g."); a disabled key prints why; no "Not provided" or stray comma in a place

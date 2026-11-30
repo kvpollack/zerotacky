@@ -3,9 +3,13 @@
 // Same controller, same props as before plus `mode`, `sync`, `stationFlight`, `eventCount`; the result model gains an
 // optional attempt log (padModel.ts) and nothing in the sync path changes. The pad never takes the promoter's colour.
 //
-// Top to bottom: header block (meet | SYNC, station | event, athlete, clock, count), sync notice when offline,
-// the entry block for the event type (or the run order while nothing is scored yet), clock + undo keys, the lock
-// key (or UNLOCK TO EDIT + GO TO next once locked), UP NEXT, the two judge keys, the title block with the REV letter.
+// Top to bottom: header block (meet | SYNC, station | event, athlete, clock, count), clock + undo keys, sync notice
+// when offline, the entry block for the event type (or the run order while nothing is scored yet), the lock key (or
+// UNLOCK TO EDIT + GO TO next once locked), UP NEXT, the two judge keys, the title block with the REV letter.
+// UI group B (11/30, part 2 S27 / S28 / S29): inside the scorer shell (`pinKeys`) the two judge keys are a bar fixed
+// above the nav strip, so a call never needs a scroll; both keys are solid; the lock key is the pen key and the
+// run-order switch is a text toggle over the entry block, not a key the same weight as the lock. START CLOCK and
+// UNDO LAST moved from under the entry block to under the clock, so the bar does not cover them on a short phone.
 import React, { useEffect, useMemo, useState } from 'react';
 import type { Athlete, Division, EventDef, Meet, Result, RunOrderItem } from '@/lib/types';
 import type { Mode } from '@/lib/theme/promoter';
@@ -16,7 +20,7 @@ import { RuledBlock, Cell, TitleBlock, NoLiftKey, GoodLiftKey } from '@/componen
 import PadClock from './PadClock';
 import {
   bestWeight, canUndo, clockTime, currentBarWeight, formatSeconds, hasEntry, implementsFromLog, keyLabels, logOf,
-  pressPatch, repsFromLog, stoneRows, syncLabel, undoPatch, IMPLEMENT_DEFAULT, type SyncStatus,
+  pressPatch, repsFromLog, stoneRows, syncLabel, undoPatch, FIXED_BAR, IMPLEMENT_DEFAULT, JUDGE_BAR_PX, type SyncStatus,
 } from './padModel';
 
 type StatusAction = { id: string; label: string; icon?: React.ComponentType<{ className?: string }> };
@@ -26,6 +30,8 @@ export type JudgePadProps = {
   mode?: Mode;
   /** false inside the Phase 5 shell: the meet | SYNC and station | event rows are the shell header's. */
   chrome?: boolean;
+  /** Inside the scorer shell: the two judge keys are fixed above the nav strip (the shell reserves the height). */
+  pinKeys?: boolean;
   sync?: PadSync;
   stationFlight?: string;
   eventCount?: number;
@@ -76,8 +82,8 @@ const INK = `${KEY} bg-ink text-sheet`;
 const OFF = `${KEY} zt-key-off`;
 const lineKey = (live: boolean) => (live ? LINE : OFF);
 
-function Row({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <div className={`grid grid-cols-2 gap-2 ${className}`}>{children}</div>;
+function Row({ children, className = '', ...rest }: { children: React.ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
+  return <div {...rest} className={`grid grid-cols-2 gap-2 ${className}`}>{children}</div>;
 }
 
 function H({ children, className = '' }: { children: React.ReactNode; className?: string }) {
@@ -121,7 +127,7 @@ function NumInput({ value, step, placeholder, onChange, disabled, ariaLabel }: {
 
 export default function JudgePad(p: JudgePadProps) {
   const {
-    mode = 'home', chrome = true, sync, stationFlight, eventCount, currentAthlete, currentDivision, currentEvent, currentResult,
+    mode = 'home', chrome = true, pinKeys = false, sync, stationFlight, eventCount, currentAthlete, currentDivision, currentEvent, currentResult,
     divisionAthletes, getElapsedSeconds, handleStatusAction, isLocked, lane2Athlete, lane2AthleteId, lane2Result,
     lockAndAdvance, goToNextSetup, meet, nextRunItem, nextSetup, pendingStatusAction, resetStopwatch, results,
     runOrder, saveResultPatch, selectRunOrderItem, setLane2AthleteId, setPendingStatusAction, setPitCrewCustomWeight,
@@ -296,6 +302,27 @@ export default function JudgePad(p: JudgePadProps) {
           </RuledBlock>
         )}
 
+        {/* ---------- clock + undo: under the clock they drive (11/30, S27). Below the run order they were off screen on any
+            roster longer than the phone, and under the fixed GOOD / NO bar on a 667 px phone. Above the sync notice so a
+            notice arriving mid-set does not move a key under a thumb. ---------- */}
+        <Row data-testid="clock-keys">
+          <button type="button" disabled={isLocked} onClick={toggleTimer} className={isLocked ? OFF : PEN}>
+            {timerRunning ? 'Stop clock' : 'Start clock'}
+          </button>
+          <button type="button" disabled={isLocked || !canUndo(ev, r)} onClick={undo} className={lineKey(!isLocked && canUndo(ev, r))}>
+            Undo last
+          </button>
+        </Row>
+        {type === 'time_or_implements' && !isLocked && !timerRunning && done < stoneCount && entered && (
+          <button
+            type="button"
+            onClick={() => saveResultPatch(currentAthlete.id, { implementsCompleted: stoneCount, timeSeconds: getElapsedSeconds(), didNotStart: false })}
+            className={`${LINE} w-full text-[13px]`}
+          >
+            Finished all {stoneCount} at {formatSeconds(getElapsedSeconds()) || '0.00 s'}
+          </button>
+        )}
+
         {/* ---------- sync notice ---------- */}
         {syncTrouble && (
           <RuledBlock columns="minmax(0,1fr) auto">
@@ -328,7 +355,13 @@ export default function JudgePad(p: JudgePadProps) {
           </RuledBlock>
         )}
 
-        {/* ---------- entry block ---------- */}
+        {/* ---------- entry block, with the run-order switch as a text toggle over it ---------- */}
+        <div className="flex items-center justify-between gap-2 -my-1">
+          <span className={`px-0.5 text-[10px] ${CAP}`}>{showOrder ? 'Run order' : 'Score sheet'}</span>
+          <button type="button" onClick={() => setOrderPinned(!showOrder)} aria-pressed={showOrder} data-testid="order-toggle" className="font-sheet uppercase font-bold text-[11px] text-pen underline underline-offset-2 min-h-[36px] px-1">
+            {showOrder ? (entered || isLocked ? 'Back to the score sheet' : 'Hide run order') : 'Run order'}
+          </button>
+        </div>
         {showOrder ? (
           <RuledBlock columns="40px minmax(0,1fr) 96px" role="table" aria-label="Run order">
             <H>{lane2 ? 'Heat' : 'Order'}</H><H>{currentDivision.name} · {ev.name}</H><H>Result</H>
@@ -506,28 +539,6 @@ export default function JudgePad(p: JudgePadProps) {
           </RuledBlock>
         )}
 
-        {/* ---------- clock + undo, order toggle ---------- */}
-        <Row>
-          <button type="button" disabled={isLocked} onClick={toggleTimer} className={isLocked ? OFF : PEN}>
-            {timerRunning ? 'Stop clock' : 'Start clock'}
-          </button>
-          <button type="button" disabled={isLocked || !canUndo(ev, r)} onClick={undo} className={lineKey(!isLocked && canUndo(ev, r))}>
-            Undo last
-          </button>
-        </Row>
-        {type === 'time_or_implements' && !isLocked && !timerRunning && done < stoneCount && entered && (
-          <button
-            type="button"
-            onClick={() => saveResultPatch(currentAthlete.id, { implementsCompleted: stoneCount, timeSeconds: getElapsedSeconds(), didNotStart: false })}
-            className={`${LINE} w-full text-[13px]`}
-          >
-            Finished all {stoneCount} at {formatSeconds(getElapsedSeconds()) || '0.00 s'}
-          </button>
-        )}
-        <button type="button" onClick={() => setOrderPinned(!showOrder)} aria-pressed={showOrder} className={`${LINE} w-full min-h-[40px] text-[12px]`}>
-          {showOrder ? (entered || isLocked ? 'Back to the score sheet' : 'Hide run order') : 'Run order'}
-        </button>
-
         {/* ---------- lock ---------- */}
         {isLocked ? (
           <>
@@ -543,7 +554,7 @@ export default function JudgePad(p: JudgePadProps) {
             ) : null}
           </>
         ) : (
-          <button type="button" onClick={lockAndAdvance} className={`${LINE} w-full text-[14px]`}>
+          <button type="button" onClick={lockAndAdvance} data-testid="lock-key" className={`${PEN} w-full text-[14px]`}>
             {nextRunItem ? 'Lock score & advance to next athlete' : nextSetup ? 'Lock score & advance to next group' : 'Lock score'}
           </button>
         )}
@@ -555,9 +566,11 @@ export default function JudgePad(p: JudgePadProps) {
           <div className={`px-2 flex items-center text-[11px] min-h-[33px] ${CAP}`}>Up next</div>
           <div className="px-2 flex items-center text-[14px] font-bold min-h-[33px] whitespace-nowrap overflow-hidden text-ellipsis">{nextLabel}</div>
         </RuledBlock>
-        <div className="grid grid-cols-2 gap-2 p-2 border-t-2 border-rule">
-          <GoodLiftKey label={labels.good} onClick={() => press('good')} disabled={!keysLive} className={`min-h-[112px] text-[22px] ${keysLive ? '' : 'zt-key-off !opacity-100'}`} />
-          <NoLiftKey label={labels.no} onClick={() => press('no')} disabled={!keysLive} className={`min-h-[112px] text-[22px] ${keysLive ? '' : 'zt-key-off !opacity-100 !border-2'}`} />
+        <div data-testid="judge-keys" className={pinKeys ? `${FIXED_BAR} bottom-[var(--zt-strip)]` : 'border-t-2 border-rule'} style={pinKeys ? { height: JUDGE_BAR_PX } : undefined}>
+          <div className={`grid grid-cols-2 gap-2 ${pinKeys ? 'h-full max-w-xl mx-auto px-4 py-2' : 'p-2'}`}>
+            <GoodLiftKey label={labels.good} onClick={() => press('good')} disabled={!keysLive} className={`${pinKeys ? 'h-full' : 'min-h-[112px]'} text-[22px] ${keysLive ? '' : 'zt-key-off !opacity-100'}`} />
+            <NoLiftKey label={labels.no} onClick={() => press('no')} disabled={!keysLive} className={`${pinKeys ? 'h-full' : 'min-h-[112px]'} text-[22px] ${keysLive ? '' : 'zt-key-off !opacity-100'}`} />
+          </div>
         </div>
         {chrome && <TitleBlock
           columns="40px minmax(0,1fr) minmax(0,1fr)"

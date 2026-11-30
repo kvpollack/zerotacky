@@ -10,6 +10,8 @@ import WebsiteThemeFrame from '@/components/website/WebsiteThemeFrame';
 import Wordmark from '@/components/brand/Wordmark';
 import { ModeToggle } from '@/components/website/SheetMode';
 import { Cap, keyClass, textLink } from '@/components/website/sheet';
+import { longIsoDate } from '@/lib/website/sheetFormat';
+import { replacedMeet } from '@/lib/sync/replacedMeet';
 import type { RemoteMeet } from '@/lib/sync/meetApi';
 import type { AppState } from '@/lib/types';
 
@@ -24,6 +26,10 @@ const EMPTY = { meet: { id: '' }, divisions: [], events: [], athletes: [], resul
 // opens already attached to the meet. Writes the same localStorage keys the app hydrates from.
 // UI transition (Kurt 11/4: "/join still shows the old UI"): drawn like the root splash, one small ruled sheet with the
 // wordmark / Mode strip; the code and PIN fields are .zt-input, the roles are keys (pen for the primary action).
+// UI group B (11/30, part 2 S35): the four roles are four equal outline keys (a pen key and an ink key read as two
+// choices already made); when another meet is on this phone, what joining replaces is a ruled note above the roles,
+// not muted text after them; the date reads "Sat 05 Dec 2026".
+
 export default function JoinClient() {
   const [code, setCode] = useState('');
   const [remote, setRemote] = useState<RemoteMeet | null>(null);
@@ -33,6 +39,11 @@ export default function JoinClient() {
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
   const env = readSyncEnv();
+  const [onPhone, setOnPhone] = useState<AppState | null>(null);
+  useEffect(() => {
+    try { setOnPhone(JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') as AppState | null); } catch { /* ignore */ }
+  }, []);
+  const replaced = remote ? replacedMeet(onPhone, remote.state.meet.id) : null;
 
   useEffect(() => {
     const c = new URLSearchParams(window.location.search).get('code');
@@ -116,7 +127,7 @@ export default function JoinClient() {
             <h1 className="text-[32px] font-bold leading-none tracking-tight text-ink">{remote ? remote.state.meet.name : 'Type the code.'}</h1>
             <p className={note}>
               {remote
-                ? `${remote.state.meet.date || 'date TBD'} · ${remote.state.divisions.length} divisions · ${remote.state.athletes.length} athletes`
+                ? `${remote.state.meet.date ? longIsoDate(remote.state.meet.date) : 'Date not set'} · ${remote.state.divisions.length} divisions · ${remote.state.athletes.length} athletes`
                 : 'The promoter has the 6-character code on the Meet Day tab of their meet.'}
             </p>
           </div>
@@ -171,13 +182,21 @@ export default function JoinClient() {
             </form>
           ) : (
             <div className="px-5 py-5 sm:px-6 flex flex-col gap-2">
+              {replaced && (
+                <div role="note" data-testid="join-replaces" className="border-2 border-rule px-3 py-2 mb-2">
+                  <Cap as="span">Joining replaces what is on this phone</Cap>
+                  <p className="text-[14px] font-bold text-ink leading-snug mt-1">
+                    {replaced.name}{replaced.scores > 0 ? `, ${replaced.scores} score${replaced.scores === 1 ? '' : 's'}. A recovery snapshot is saved first.` : '.'}
+                  </p>
+                </div>
+              )}
               <Cap as="span" className="mb-1">What is this phone for?</Cap>
-              <RoleButton label="Athlete / Spectator" detail="Standings, events and who is up next. Nothing to unlock." variant="line" onClick={() => chooseRole('spectator')} />
-              <RoleButton label="Volunteer (pit crew)" detail="Next up, loading and rack heights, plus standings." variant="line" onClick={() => chooseRole('pitcrew')} />
-              <RoleButton label="Judge" detail="Judge pad for scoring. Needs the meet PIN." variant="pen" onClick={() => chooseRole('judge')} />
-              <RoleButton label="Promoter" detail="Everything, including Meet Setup. Needs the meet PIN." variant="ink" onClick={() => chooseRole('admin')} />
+              <RoleButton label="Athlete / Spectator" detail="Standings, events and who is up next. Nothing to unlock." onClick={() => chooseRole('spectator')} />
+              <RoleButton label="Volunteer (pit crew)" detail="Next up, loading and rack heights, plus standings." onClick={() => chooseRole('pitcrew')} />
+              <RoleButton label="Judge" detail="Judge pad for scoring. Needs the meet PIN." onClick={() => chooseRole('judge')} />
+              <RoleButton label="Promoter" detail="Everything, including Meet Setup. Needs the meet PIN." onClick={() => chooseRole('admin')} />
               <p className={`${note} mt-1`}>
-                Joining replaces whatever meet is on this phone. You can change the role later from the lock in the header (PIN needed to go up).
+                You can change the role later from the lock in the header (PIN needed to go up).
               </p>
             </div>
           )}
@@ -193,9 +212,9 @@ export default function JoinClient() {
   );
 }
 
-function RoleButton({ label, detail, variant, onClick }: { label: string; detail: string; variant: 'ink' | 'line' | 'pen'; onClick: () => void }) {
+function RoleButton({ label, detail, onClick }: { label: string; detail: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={keyClass(variant, 'w-full min-h-14 flex-col items-start gap-0 leading-tight py-2 text-left')}>
+    <button type="button" onClick={onClick} className={keyClass('line', 'w-full min-h-14 flex-col items-start gap-0 leading-tight py-2 text-left')}>
       <span>{label}</span>
       <span className="text-[11px] normal-case font-normal tracking-normal opacity-80">{detail}</span>
     </button>

@@ -551,6 +551,7 @@ export default function App() {
           <JudgePad
             mode={mode}
             chrome={false}
+            pinKeys
             sync={sync}
             stationFlight={stationFlight}
             eventCount={events.length}
@@ -595,6 +596,7 @@ export default function App() {
         {activeTab === 'pitcrew' && isMeetReadyToRun && (
           <>
           <LiveControl
+            part="summary"
             currentAthlete={currentAthlete}
             currentDivision={currentDivision}
             currentEvent={currentEvent}
@@ -609,8 +611,6 @@ export default function App() {
             roleLock={roleLock}
             lockDeviceToRole={lockDeviceToRole}
             sync={sync}
-            readOnly={roleLock !== 'admin'}
-            publishKey={roleLock === 'admin' ? <CloudSync sync={syncForPanel} meet={meet} compact /> : null}
           />
           <PitCrewSheet
             units={meet.units}
@@ -634,6 +634,27 @@ export default function App() {
             readOnly={roleLock === 'spectator'}
           />
           </>
+        )}
+
+        {activeTab === 'control' && roleLock === 'admin' && isMeetReadyToRun && (
+          <LiveControl
+            part="control"
+            currentAthlete={currentAthlete}
+            currentDivision={currentDivision}
+            currentEvent={currentEvent}
+            eventCount={events.length}
+            divisionAthletes={divisionAthletes}
+            results={results}
+            runOrder={runOrder}
+            nextRunItem={nextRunItem}
+            stationLabel={(stationById(meet, stationFlight) ?? stationForDivision(meet, currentDivision))?.label ?? 'All stations'}
+            subscribeClock={subscribeClock}
+            timerRunning={timerRunning}
+            roleLock={roleLock}
+            lockDeviceToRole={lockDeviceToRole}
+            sync={sync}
+            publishKey={<CloudSync sync={syncForPanel} meet={meet} compact />}
+          />
         )}
 
         {activeTab === 'standings' && isMeetReadyToRun && (
@@ -713,6 +734,7 @@ export default function App() {
         setupSection={setupSection}
         divisionAthletes={divisionAthletes}
         locked={isLocked}
+        judgeBar={activeTab === 'judge' && isMeetReadyToRun}
       />
     </ScorerFrame>
   );

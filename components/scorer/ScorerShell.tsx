@@ -3,27 +3,32 @@
 // the grey ground with the zone strips and the 2 px frame; inside it a sticky header block (meet | mode | SYNC, then
 // the station chips and the division / event selects on the floor tabs), the screen, and at the bottom the nav strip
 // over the title block. Never takes the promoter's colour.
+// UI group B (11/30, part 2 S27 / S32): the nav strip is fixed to the bottom of the screen (it was `sticky` inside a
+// wrapper only as tall as itself, so it scrolled away) and the page reserves its height; the zone ruler is drawn from
+// 600 px up only (16 px of a phone's width is too much to give it); station keys and the two selects are 44 px targets.
 import React from 'react';
 import type { Athlete, Division, EventDef, Meet, Result } from '@/lib/types';
 import type { Mode } from '@/lib/theme/promoter';
 import { hasCustomEventOrder, stationById, stationEvents, stationForDivision, stationPosition } from '@/lib/engine';
 import { revFor } from '@/lib/tv/model';
 import { RuledBlock, TitleBlock } from '@/components/sheet';
-import { syncLabel, type SyncStatus } from '@/components/judge/padModel';
+import { FIXED_BAR, JUDGE_BAR_PX, syncLabel, type SyncStatus } from '@/components/judge/padModel';
 import { CAP, Key, TextInput } from './parts';
 import { divisionOption, navTabs, ordinal, sheetLabel, stationChips, type RoleLock, type SetupSectionId, type Tab } from './scorerModel';
 
 const ZONE_COLS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const ZONE_ROWS = ['A', 'B', 'C', 'D', 'E', 'F'];
+/** The fixed nav strip: 46 px keys, the 2 px top rule, and the phone's home-indicator inset. Read as var(--zt-strip). */
+const STRIP_HEIGHT = 'calc(48px + env(safe-area-inset-bottom, 0px))';
 
 export function ScorerFrame({ mode, children }: { mode: Mode; children: React.ReactNode }) {
   return (
-    <div data-zt-sheet data-zt-mode={mode} className="font-sheet uppercase text-ink bg-ground min-h-screen p-2 leading-[1.15] antialiased select-none" style={{ fontSynthesis: 'none' }}>
-      <div className="relative bg-sheet min-h-[calc(100vh-16px)] pl-4 pt-4 flex flex-col">
-        <div aria-hidden="true" className="absolute left-4 top-0 right-0 h-4 flex text-[11px]">
+    <div data-zt-sheet data-zt-mode={mode} className="font-sheet uppercase text-ink bg-ground min-h-screen p-2 leading-[1.15] antialiased select-none" style={{ fontSynthesis: 'none', '--zt-strip': STRIP_HEIGHT } as React.CSSProperties}>
+      <div className="relative bg-sheet min-h-[calc(100vh-16px)] min-[600px]:pl-4 min-[600px]:pt-4 flex flex-col">
+        <div aria-hidden="true" data-zt-ruler className="absolute left-4 top-0 right-0 h-4 hidden min-[600px]:flex text-[11px]">
           {ZONE_COLS.map((c, i) => <span key={c} className="flex-1 flex items-center justify-center" style={{ borderLeft: i ? '1px solid var(--rule)' : undefined }}>{c}</span>)}
         </div>
-        <div aria-hidden="true" className="absolute left-0 top-4 bottom-0 w-4 flex flex-col text-[11px]">
+        <div aria-hidden="true" data-zt-ruler className="absolute left-0 top-4 bottom-0 w-4 hidden min-[600px]:flex flex-col text-[11px]">
           {ZONE_ROWS.map((r, i) => <span key={r} className="flex-1 flex items-center justify-center" style={{ borderTop: i ? '1px solid var(--rule)' : undefined }}>{r}</span>)}
         </div>
         <div className="border-2 border-rule flex-1 flex flex-col min-w-0">{children}</div>
@@ -143,15 +148,15 @@ export function ScorerHeader(p: ScorerHeaderProps) {
             {chips.map((c) => {
               const on = p.stationFlight === c.id;
               return (
-                <button key={c.id} type="button" role="tab" aria-selected={on} onClick={() => pickStation(c.id)} className={`min-h-[30px] text-[10px] font-bold font-sheet uppercase px-1 whitespace-nowrap overflow-hidden ${on ? 'bg-ink text-sheet' : 'bg-sheet text-ink'}`}>
+                <button key={c.id} type="button" role="tab" aria-selected={on} onClick={() => pickStation(c.id)} className={`min-h-[44px] text-[11px] font-bold font-sheet uppercase px-1 whitespace-nowrap overflow-hidden ${on ? 'bg-ink text-sheet' : 'bg-sheet text-ink'}`}>
                   {c.label}
                 </button>
               );
             })}
           </div>
           <div className="border-t border-rule grid grid-cols-2 gap-px bg-rule">
-            <label className="bg-sheet px-2 py-1 flex flex-col justify-center min-h-[30px] relative">
-              <span className={`text-[8px] leading-none ${CAP}`}>Division</span>
+            <label className="bg-sheet block min-h-[44px] relative">
+              <span className={`absolute left-2 top-1.5 text-[8px] leading-none pointer-events-none ${CAP}`}>Division</span>
               <select
                 value={p.currentDivision?.id ?? ''}
                 disabled={p.filteredDivisions.length === 0}
@@ -161,23 +166,23 @@ export function ScorerHeader(p: ScorerHeaderProps) {
                   p.setSelectedDivisionId(e.target.value);
                   p.setSelectedAthleteId('');
                 }}
-                className="font-sheet uppercase font-bold text-[11px] bg-transparent text-ink appearance-none w-full pr-4 disabled:opacity-50 focus:outline-none"
+                className="font-sheet uppercase font-bold text-[11px] bg-transparent text-ink appearance-none block w-full min-h-[44px] pl-2 pr-5 pt-3 disabled:opacity-50 focus:outline-none"
               >
                 {p.filteredDivisions.length === 0 ? <option value="">No Divisions</option> : p.filteredDivisions.map((d) => <option key={d.id} value={d.id}>{p.stationFlight === 'ALL' ? divisionOption(d, chips) : d.name}</option>)}
               </select>
-              <span aria-hidden="true" className="absolute right-2 bottom-1 text-[10px]">&#x25BE;</span>
+              <span aria-hidden="true" className="absolute right-2 bottom-2 text-[10px] pointer-events-none">&#x25BE;</span>
             </label>
-            <label className="bg-sheet px-2 py-1 flex flex-col justify-center min-h-[30px] relative">
-              <span className={`text-[8px] leading-none ${CAP}`}>Event</span>
+            <label className="bg-sheet block min-h-[44px] relative">
+              <span className={`absolute left-2 top-1.5 text-[8px] leading-none pointer-events-none ${CAP}`}>Event</span>
               <select
                 value={p.currentEvent?.id ?? ''}
                 disabled={p.events.length === 0}
                 onChange={(e) => { p.setSelectedEventId(e.target.value); p.setPitCrewCustomWeight(''); }}
-                className="font-sheet uppercase font-bold text-[11px] bg-transparent text-ink appearance-none w-full pr-4 disabled:opacity-50 focus:outline-none"
+                className="font-sheet uppercase font-bold text-[11px] bg-transparent text-ink appearance-none block w-full min-h-[44px] pl-2 pr-5 pt-3 disabled:opacity-50 focus:outline-none"
               >
                 {p.events.length === 0 ? <option value="">No Events</option> : pickerEvents.map((ev, idx) => <option key={ev.id} value={ev.id}>{showPosition ? `${idx + 1}. ` : ''}Ev {ev.eventNumber}: {ev.name}</option>)}
               </select>
-              <span aria-hidden="true" className="absolute right-2 bottom-1 text-[10px]">&#x25BE;</span>
+              <span aria-hidden="true" className="absolute right-2 bottom-2 text-[10px] pointer-events-none">&#x25BE;</span>
             </label>
           </div>
           {showPosition && p.currentEvent && pickerStation && (
@@ -205,9 +210,11 @@ export type ScorerNavProps = {
   divisionAthletes?: Athlete[];
   /** The current athlete's score is locked (judge tab): REV reads Locked instead of Provisional. */
   locked?: boolean;
+  /** The judge pad's pinned key bar is on screen: the page reserves its height too. */
+  judgeBar?: boolean;
 };
 
-export function ScorerNav({ tab, setTab, roleLock, meet, results, currentDivision, currentEvent, eventCount, setupSection, divisionAthletes, locked }: ScorerNavProps) {
+export function ScorerNav({ tab, setTab, roleLock, meet, results, currentDivision, currentEvent, eventCount, setupSection, divisionAthletes, locked, judgeBar }: ScorerNavProps) {
   const tabs = navTabs(roleLock);
   const rev = revFor(results, divisionAthletes);
   return (
@@ -225,7 +232,10 @@ export function ScorerNav({ tab, setTab, roleLock, meet, results, currentDivisio
           { cap: 'Division', value: currentDivision?.name ?? '\u2014' },
         ]}
       />
-      <nav aria-label="Scorer" className="sticky bottom-0 z-20 border-t-2 border-rule grid gap-px bg-rule" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0,1fr))` }}>
+      {/* what the fixed bars cover, less the frame's own 2 px rule and 8 px of ground below this point */}
+      <div aria-hidden="true" style={{ height: `calc(var(--zt-strip) - 10px + ${judgeBar ? JUDGE_BAR_PX : 0}px)` }} />
+      <nav aria-label="Scorer" className={`${FIXED_BAR} bottom-0 pb-[env(safe-area-inset-bottom)]`}>
+        <div className="grid gap-px bg-rule" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0,1fr))` }}>
         {tabs.map((t) => {
           const on = tab === t.id;
           return (
@@ -235,6 +245,7 @@ export function ScorerNav({ tab, setTab, roleLock, meet, results, currentDivisio
             </button>
           );
         })}
+        </div>
       </nav>
     </div>
   );

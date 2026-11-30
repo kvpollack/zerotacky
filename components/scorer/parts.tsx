@@ -34,8 +34,8 @@ export function Sec({ children, right, className = '', id }: { children: React.R
   );
 }
 
-export function Note({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <p className={`text-[10px] leading-snug text-ink-muted normal-case mt-1 ${className}`}>{children}</p>;
+export function Note({ children, className = '', id }: { children: React.ReactNode; className?: string; id?: string }) {
+  return <p id={id} className={`text-[10px] leading-snug text-ink-muted normal-case mt-1 ${className}`}>{children}</p>;
 }
 
 /** A form cell. `wide` spans the two-column form block. */
@@ -75,7 +75,7 @@ export function Select({ className = '', children, ...rest }: React.SelectHTMLAt
 }
 
 /** A strip of keys, one chosen. `inset` drops the outer border (for use inside a ruled cell). */
-export function KeyGroup<T extends string>({ options, value, onChange, ariaLabel, disabled, size = 'sm', className = '' }: {
+export function KeyGroup<T extends string>({ options, value, onChange, ariaLabel, disabled, size = 'sm', className = '', check = false, describedBy }: {
   options: ReadonlyArray<{ value: T; label: React.ReactNode; disabled?: boolean }>;
   value: T | null | undefined;
   onChange: (v: T) => void;
@@ -83,6 +83,11 @@ export function KeyGroup<T extends string>({ options, value, onChange, ariaLabel
   disabled?: boolean;
   size?: 'sm' | 'md';
   className?: string;
+  /** Mark the chosen key with a check as well as the fill: for keys whose labels are themselves light / dark words. */
+  check?: boolean;
+  /** id of the line that says why the keys are off; read out with each key. The caller passes it only while the line
+   *  is on the page (the keys may be off through a disabled fieldset, which this component cannot see). */
+  describedBy?: string;
 }) {
   const h = size === 'sm' ? 'min-h-[34px] text-[11px]' : 'min-h-[44px] text-[13px]';
   return (
@@ -96,10 +101,12 @@ export function KeyGroup<T extends string>({ options, value, onChange, ariaLabel
             type="button"
             role="radio"
             aria-checked={on}
+            aria-describedby={describedBy}
             disabled={off}
             onClick={() => onChange(o.value)}
-            className={`font-sheet uppercase font-bold text-center leading-[1.05] px-1 flex items-center justify-center ${h} ${on ? '!bg-ink text-sheet' : off ? 'text-ink-muted' : 'text-ink'}`}
+            className={`font-sheet uppercase font-bold text-center leading-[1.05] px-1 flex items-center justify-center gap-1.5 ${h} ${on ? '!bg-ink text-sheet' : off ? 'text-ink-muted' : 'text-ink'}`}
           >
+            {check && on && <span aria-hidden="true" className="font-normal">&#x2713;</span>}
             {o.label}
           </button>
         );

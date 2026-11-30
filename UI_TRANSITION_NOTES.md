@@ -19,7 +19,7 @@ Rule: every screen is mocked and approved before its code; one branch per phase;
   A green like #15803d passes normal vision (67) and is refused for deutan (8.9): the check earns its keep.
 - Components `components/sheet/`: `Sheet` (ground, frame, zone strips 1-8 / A-F, tv|pad sizes), `RuledBlock` + `Cell`
   (cap/pen/end/accent), `TitleBlock` (fields, logo cell, `REV_LETTERS` = ABCDEFGHJKLMNPRTUVWY, `nextRev`, `revFromCount`),
-  `StoneMark` (outline, currentColor, no fill), `NoLiftKey` (light key, 3 px red border, X glyph) + `GoodLiftKey` (ink fill).
+  `StoneMark` (outline, currentColor, no fill), `NoLiftKey` (solid red fill since 11/30, X glyph kept; was a light key with a 3 px red border) + `GoodLiftKey` (ink fill).
 - `components/brand/Wordmark.tsx` rewritten: ZER + StoneMark(0.76em, stroke 18) + TACKY in `font-wordmark`, one colour.
   The filled red stone of 10/21 is gone. `public/stone.svg`, icons and `wordmark-*.svg` still carry the old mark (Phase 6).
 - Rose and emerald retired in one place (bridge until Phases 4-6 reskin each surface): `--color-emerald-{200,300,400,500,950}`
@@ -1845,3 +1845,72 @@ that read as values 280 to 0, disabled keys with no printed reason 76 to 0, fill
 The "after" run skips the four Meet Setup items above by name. `mobile_width.py` on the local build: 11 of 11 pass.
 `test/groupA.test.mjs` holds the formatters, the CSS rules, the reason lines and the placeholder rule (885 tests).
 Contact sheet: `Downloads/zt_ui_groupA/contact_sheet.html` (`shots/contact_sheet_ga.py`).
+
+## UI group B: meet day and scorer (11/30, no migration)
+
+Second group of the part 2 build order (`audits/ui-audit-merged-part2-2026-11-27.md`): S27 to S35, plus the three
+Meet Setup items carried from group A. Scorer shell, judge pad, standings, Meet Setup and the join page. The TV board
+and the website pages are untouched.
+
+- **S27 the strip and the judge keys stay on screen.** `ScorerNav` was `sticky` inside a wrapper only as tall as
+  itself, so it never stuck. The strip is now `fixed` to the bottom (`FIXED_BAR` in `padModel.ts`, aligned to the sheet
+  frame at every width) and inside the shell the two judge keys are a second fixed bar above it (`JudgePad pinKeys`,
+  `JUDGE_BAR_PX = 130`). `ScorerNav` reserves the height with a spacer (`--zt-strip` plus the judge bar on the Judge
+  tab), so the last line of every tab clears the bars. Standalone `JudgePad` (no `pinKeys`) is unchanged.
+- **Clock keys moved (not in the audit; a consequence of S27).** START CLOCK and UNDO LAST sat under the entry block,
+  so with the run order showing they were below the fold on any roster longer than the phone, and under the new fixed
+  bar at 375 x 667. They now sit directly under the clock, above the sync notice (a notice arriving mid-set does not
+  move a key). On a 667 px phone the card, both clock keys and both judge keys are on screen with no scroll. LOCK
+  SCORE stays at the end of the stack and still needs a scroll on a 667 px phone.
+- **S28 NO REP is a solid red key** (`NoLiftKey`: `bg-redpen text-redpen-label`, X glyph kept). This reverses the
+  10/31 direct-sun finding on purpose (Kurt, 11/27: bolder red preferred; the sun case is rare).
+- **S29 LOCK SCORE is the pen key.** The run-order switch left the key stack and is a text toggle over the entry
+  block (`data-testid="order-toggle"`), so it no longer competes with the lock.
+- **S30 / S31 TV keys say what they do (decision 1: still apply on tap).** `LiveControl` has two parts. `summary`
+  (now lifting, clock, up next, scored) heads Pit Crew on every phone. `control` is a new admin-only Control tab: TV
+  Board, then the phone role lock, then Publish under its own heading. A status line reads the board's row from the
+  server ("TV now: Sheet A · Bright"), the chosen key has a check mark, and a tap answers with a word.
+- **The word is proved, not assumed.** The sync loop queues the `tv_control` write and never throws, so the first
+  build printed "Live on TV" on a phone in airplane mode (caught in the dry run). `tvSendOutcome` in `scorerModel.ts`
+  decides from the row read back after the push: it matches the tap = "Live on TV"; it could not be read or writes
+  are still waiting on the phone = "Not on the TV yet" (the tapped key stays chosen, the line keeps the truth, the
+  control looks again every second); nothing waiting and the row differs = "Not sent" and the key goes back.
+  `readTvControlStrict` in `meetApi.ts` throws on a failed read (404 = no row); the TV keeps `getTvControl`, which
+  falls back to the link's own sheet.
+- **S32 phone width and tap targets.** The zone ruler and its padding start at 600 px. Station keys are 44 px. The
+  Division and Event cells are 44 px with the select filling the cell (the hit area was 13 px).
+- **S33 Meet Setup steps are labelled.** Number over a short word on all six steps (`short` on `SETUP_SECTIONS`:
+  Details, Divs, Events, Stations, Athletes, Meets), full name in `aria-label`. The audit's sample labels (Meet, Div,
+  Events, Plates, Live, Data) do not match the six real sections, so the words follow the sections. Three computed
+  values in the Stations step went from pen to ink. The audit's "15 KG per sleeve" example is not in this sheet (the
+  string lives in `components/setup/builder/EventForm.jsx`), so nothing else changed for it.
+- **Carried from group A.** Admin PIN placeholder "4 to 6 digits" and, when the PIN is empty, a note that says why and
+  what publishing does (a republish keeps the server's PIN, `admin_pin = coalesce(new, current, default)`); slug
+  placeholder "e.g. keystone-open-2026"; meet-name placeholder shortened so it fits at 375; locked units keys carry
+  their reason line through `aria-describedby`.
+- **S34 the total wins the eye.** TOTAL is ink bold 17 px (28 on the TV layout); event points are pen at the regular
+  weight.
+- **S35 join page.** Four equal outline role keys. A ruled note above them names what joining replaces
+  (`lib/sync/replacedMeet.ts`: another real meet, or a demo that holds scores; nothing for the same meet or an empty
+  demo). The date is written out.
+
+Probe: `~/.aki/tmp/zt/shots/pb_probe.py <tag>` then `compare before after` (demo scorer, 375 x 667 and 390 x 844,
+bright and dark, every strip tab). Before (main `e0e8113a`) to after: strip not pinned 16 to 0, judge keys off screen
+on load 2 to 0, lock key not pen 4 to 0, ruler on a phone 16 to 0, station keys under 44 px 12 to 0, select hit under
+44 px 12 to 0, bare-number step tabs 20 to 0, total not ink bold 4 to 0, run-order switch a boxed key 4 to 0. New
+checks at 0: clock keys on screen, judge keys on the card edges, nothing under the fixed bars at the end of a tab, no
+clipped strip label or placeholder, no sideways scroll. `shots/pb_wide.py`: bars match the frame at 600, 768, 1280.
+Group A probe rerun with its Meet Setup skips removed: all six counts 0. `mobile_width.py` on `/join`, `/scorer`,
+`/demo`: pass.
+
+Dry run on staging (`shots/dryrun_gb.py`, 36 checks, all pass): admin phone, judge A 390 x 844, judge B 375 x 667,
+TV, spectator, a demo phone joining. TV followed each Control key in 0.3 to 3.5 s. Airplane mode on the admin phone:
+"Not on the TV yet", TV unchanged, landed 5.1 s after reconnect. Judge offline: "Keep scoring", 2 waiting, sent 1.0 s
+after reconnect. Judge on a throttled link (2 s latency, 50 kbit/s down, 20 up): taps counted at once, cell settled
+on Live at 21.8 s. Four results confirmed in the staging database, then the fixture was restored row for row.
+`test/groupB.test.mjs` holds the helpers and the source guards (901 tests). Contact sheet:
+`Downloads/zt_ui_groupB/contact_sheet.html` (`shots/contact_sheet_gb.py`).
+
+Known: the Control line reads the control row. With Sheet A chosen the TV shows Sheet A only while a station is
+lifting (standings or the idle sheet otherwise), and a completed meet always shows standings. That rule is the TV's,
+from Phase 5, and did not change.
