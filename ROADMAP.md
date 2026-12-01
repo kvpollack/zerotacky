@@ -8,6 +8,15 @@ mail live. M0 through M5 are done; M6 is done except one line (below). The 11/3 
 22 shipped. Live main `c6155e98` (11/13, archive refresh workflow green on prod) with UI pass 1 queued on top (11/18); before that `c86ee6b1` (11/12: kg / m, 059 to 061: a meet picks pounds and feet or kilograms and meters once, locked after the first result; labels follow it everywhere; numbers stored as entered; PR board and group picker normalise across shows; adopted kg-only archive shows stay metric; scope note `audits/slate-2026-11-12-kg-m-scope.md`). Astra kg / m audit closed, 10 of 10 + D1 / D2 (061, notes "kg / m audit fixes"); live multi-device recheck 30 of 30 on 5 browser contexts (phone, tablet, desktop). 845 tests. Astra GP audit (11/10) closed, 13 of 13 fixed. Jess has the gym and meet invite links and the feature email (11/10). The product is feature-complete against this plan; what is left is Kurt's set-up list and the held items, so the next step is a dry run, not a build.
 
 **Shipped since the 10/21 entries below (newest first)**
+- 12/1 UI group C, public content order and one status function (no migration; part 2 S13, S18 public half, S25 and
+  merged-audit rows 7, 8, 12, 14, 15, 16, 17, 19, 23): one `meetStatus` function behind
+  every status word (show, register, dashboard, lists, chips, scorer REV), with "Date passed" for a show still stored
+  as upcoming after its date; the show page has one results section, one "Last updated" and one missing-data line per
+  block; the weights matrix draws loads large and descriptions at body size; register step 1 prints a red line under
+  each invalid field and focuses the first; gym equipment is grouped with one missing-sizes line and the claim key
+  sits with the band; the landing keys follow the heading on a phone; the athlete page leads with the competition
+  record; FAQ rows are closed disclosures, phones get one jump control, guide screenshots link to full size. 943
+  tests; notes "UI group C". Group D (signed-in forms) is next.
 - 11/30 UI group B, meet day and scorer (no migration; part 2 S27 to S35): the scorer strip and the GOOD / NO keys are
   fixed to the bottom of the phone, with the clock keys under the clock, so a 667 px phone judges without scrolling;
   NO REP is solid red; LOCK SCORE is the pen key; the TV keys moved to an admin Control tab with a "TV now" line read

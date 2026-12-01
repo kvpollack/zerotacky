@@ -735,6 +735,7 @@ export default function App() {
         divisionAthletes={divisionAthletes}
         locked={isLocked}
         judgeBar={activeTab === 'judge' && isMeetReadyToRun}
+        resultsStatus={sync.link?.resultsStatus ?? null}
       />
     </ScorerFrame>
   );

@@ -3,21 +3,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Cap, WebCell, keyClass, textLink, TitleBand } from '@/components/website/sheet';
-import { longIsoDate, registrationShort, venueWithPlace } from '@/lib/website/sheetFormat';
-import { describeShowLifecycle } from '@/lib/website/filters';
+import { longIsoDate, venueWithPlace } from '@/lib/website/sheetFormat';
+import { meetStatus } from '@/lib/website/meetStatus';
 import type { PublicRegistrationMeet } from '@/lib/promoter/contract';
 import { weightUnit } from '@/lib/units';
 import {
   ADULT_AGE,
   ageOnDate,
   ageReferenceDate,
-  decideRegistrationOutcome,
-  isRegistrationOpen,
   MIN_ATHLETE_AGE,
   parseIsoDate,
   todayIsoDate,
+  firstRegistrationError,
+  validateRegistrationFields,
   validateRegistrationInput,
 } from '@/lib/promoter/rules';
+import type { RegistrationField, RegistrationFieldErrors } from '@/lib/promoter/rules';
 import { getPromoterApi, isLiveBackend } from '@/lib/promoter/usePromoterApi';
 import MarkdownBlocks from '@/components/legal/MarkdownBlocks';
 import { parseMarkdown } from '@/lib/legal/markdown';
@@ -55,6 +56,30 @@ const STEPS: Array<{ s: Step; label: string }> = [
   { s: 3, label: 'Review' },
   { s: 4, label: 'Confirmation' },
 ];
+
+// UI group C (12/1, S25): each step 1 field prints its own message under it and the first one takes focus. Before this
+// an empty Continue raised the browser's bubble on one field at a time and the app's own message sat above the form,
+// away from the field. The ids are the inputs'; the division message focuses the radio group.
+const FIELD_INPUT_ID: Record<Exclude<RegistrationField, 'divisionId'>, string> = {
+  athleteName: 'reg-athlete-name',
+  email: 'reg-athlete-email',
+  emergencyContact: 'reg-emergency-contact',
+  dateOfBirth: 'reg-date-of-birth',
+  guardianName: 'reg-guardian-name',
+  guardianContact: 'reg-guardian-contact',
+};
+const errorId = (field: RegistrationField) => `reg-${field}-error`;
+
+// Red is not used on the public pages; this line is the audited exception (S25): 11 px caps, under the field.
+function FieldError({ field, errors }: { field: RegistrationField; errors: RegistrationFieldErrors }) {
+  const message = errors[field];
+  if (!message) return null;
+  return (
+    <p id={errorId(field)} data-field-error={field} className="text-[11px] font-bold uppercase tracking-[0.06em] leading-[16px] text-redpen">
+      {message}
+    </p>
+  );
+}
 
 const PREVIEW_NOTICE =
   'Preview: this entry is stored in this browser tab only, resets when the page reloads, and is not a real registration. Real entries open when the live backend lands in a later milestone.';
@@ -108,6 +133,17 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
   }, [userId, showFederation]);
 
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<RegistrationFieldErrors>({});
+  // A field's message goes away as soon as the athlete changes that field; the rest stay until the next Continue.
+  const clearFieldError = (field: RegistrationField) =>
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  const describedBy = (field: RegistrationField, helpId?: string) =>
+    [fieldErrors[field] ? errorId(field) : null, helpId ?? null].filter(Boolean).join(' ') || undefined;
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<{ id: string; status: 'pending' | 'waitlist' | 'accepted' } | null>(null);
   const [emailNote, setEmailNote] = useState<string | null>(null);   // 031: "A confirmation is on its way to ..." 
@@ -195,13 +231,18 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
     );
   }
 
-  const life = describeShowLifecycle(
-    meet.listing.competitionStatus,
-    meet.listing.registrationStatus,
-    'not_started'
-  );
-  const regOpen = isRegistrationOpen(meet.listing.registrationStatus);
-  const gate = decideRegistrationOutcome(meet);
+  // UI group C (12/1, S13): the band, the deadline cell, the closed notice and the waitlist line all read one status,
+  // worked out from the stored status, the deadline, the cap and the date. Before this the band read the stored
+  // status ("Registration: Open") while the body read the deadline ("closed on 2026-11-07").
+  const status = meetStatus({
+    date: meet.date,
+    competitionStatus: meet.listing.competitionStatus,
+    registrationStatus: meet.listing.registrationStatus,
+    resultsStatus: 'not_started',
+    registrationDeadline: meet.listing.registrationDeadline,
+    athleteCap: meet.listing.athleteCap,
+    rosterCount: meet.acceptedCount,
+  });
   const selectedDivision = meet.divisions.find((d) => d.id === divisionId);
   const teamDivision = (selectedDivision?.teamSize ?? 1) > 1;
   const promoterContactDisplay = meet.listing.promoterContact ?? 'contact not provided';
@@ -209,9 +250,8 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
   // UI group A (11/27, S12): one place formatter, so a venue with a city and no state is "Oslo", not "Oslo,".
   const venueDisplay = venueWithPlace(meet.listing.venue) || 'Venue not provided';
   // S24: a full show still takes entries, onto the waitlist. The band, the notice and the final key all say so.
-  const waitlisted = gate.status === 'waitlist';
-  const full = waitlisted && gate.reason === 'full';
-  const regShort = registrationShort(meet.listing.registrationStatus, { full });
+  const waitlisted = status.waitlisted;
+  const full = status.registrationState === 'full';
   // S26: one fee sentence, the same in the facts strip, the review and the confirmation.
   const feeAmount = meet.listing.entryFeeDisplay?.trim() || 'No fee listed';
   const FEE_WHO = 'The promoter collects payment.';
@@ -235,6 +275,22 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
   const goToStep2 = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const fields = validateRegistrationFields(
+      { divisionId, athleteName, email, emergencyContact, dateOfBirth, guardian: guardianOrNull },
+      meet
+    );
+    setFieldErrors(fields);
+    const first = firstRegistrationError(fields);
+    if (first) {
+      // The key is at the end of the form and the site header sticks to the top, so a plain focus() parks the field
+      // under the header. Focus without scrolling, then bring the field to the middle of the screen.
+      const el = first === 'divisionId'
+        ? radioRefs.current.find((r) => r?.tabIndex === 0) ?? null
+        : document.getElementById(FIELD_INPUT_ID[first]);
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ block: 'center' });
+      return;
+    }
     const err = validateRegistrationInput(
       {
         slug: meet.slug, divisionId, athleteName, email, emergencyContact,
@@ -325,7 +381,7 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
         <TitleBand
           name={meet.name}
           meta={[meet.date ? longIsoDate(meet.date) : 'Date TBD', venueDisplay]}
-          status={[`Competition: ${life.competitionLabel}`, regShort && `Registration: ${regShort}`, meet.listing.federation]}
+          status={[status.headline, meet.listing.federation]}
         />
         <div className="zt-block border-t-0 grid-cols-2 sm:grid-cols-4">
           <WebCell pad="sm" className="min-h-[84px] justify-center gap-1 px-4">
@@ -337,7 +393,7 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
           </WebCell>
           <WebCell pad="sm" className="min-h-[84px] justify-center gap-1 px-4">
             <Cap>Registration deadline</Cap>
-            <div className={FACT_V}>{meet.listing.registrationDeadline ? longIsoDate(meet.listing.registrationDeadline) : regOpen ? 'Open until filled' : 'Closed'}</div>
+            <div className={FACT_V}>{meet.listing.registrationDeadline ? longIsoDate(meet.listing.registrationDeadline) : status.takesEntries ? 'Open until filled' : 'Closed'}</div>
           </WebCell>
           <WebCell pad="sm" className="min-h-[84px] justify-center gap-1 px-4">
             <Cap>Capacity</Cap>
@@ -366,14 +422,14 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
             </p>
           </div>
         </section>
-      ) : gate.status === null ? (
-        <section className="zt-block">
+      ) : !status.takesEntries ? (
+        <section className="zt-block" data-testid="registration-closed">
           <div className={`${CELL} py-6 gap-3`}>
             <Cap as="span">Registration</Cap>
             <h2 className="text-[28px] font-bold leading-tight text-ink">
-              {regOpen ? 'Registration is not taking entries' : life.registrationLabel}
+              {status.registrationPhrase ?? 'No online registration'}
             </h2>
-            <p className={BODY}>{gate.error}</p>
+            <p className={BODY}>{status.registrationDetail}</p>
             <p className={NOTE}>Promoter: {meet.promoterDisplayName} ({promoterContactDisplay}).</p>
             <Link href="/shows" className={keyClass('ink', 'self-start mt-1')}>Browse Other Shows</Link>
           </div>
@@ -451,7 +507,7 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
 
           {/* STEP 1: DIVISION & ATHLETE DETAILS */}
           {step === 1 && !needsAccount && !(isLiveBackend() && auth.loading) && (
-            <form onSubmit={goToStep2} className="flex flex-col gap-4">
+            <form onSubmit={goToStep2} noValidate className="flex flex-col gap-4">
               <div className="zt-block grid-cols-1 sm:grid-cols-2">
                 <div className={`${CELL} col-span-full py-4 gap-1`}>
                   <Cap as="span">Step 1</Cap>
@@ -472,7 +528,14 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
                       Not sure which one? <Link href={`/shows/${meet.slug}#which-group`} className={textLink}>Which group fits me</Link> ranks them from three gym numbers. The promoter can move you later either way.
                     </p>
                   )}
-                  <div role="radiogroup" aria-labelledby="reg-division-label" className="flex flex-col gap-2 mt-0.5">
+                  <div
+                    role="radiogroup"
+                    aria-labelledby="reg-division-label"
+                    aria-required="true"
+                    aria-invalid={fieldErrors.divisionId ? true : undefined}
+                    aria-describedby={describedBy('divisionId')}
+                    className="flex flex-col gap-2 mt-0.5"
+                  >
                     {meet.divisions.map((div, index) => {
                       const selected = div.id === divisionId;
                       const weightSummary = div.targetWeights
@@ -490,7 +553,7 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
                           role="radio"
                           aria-checked={selected}
                           tabIndex={selected || (!divisionId && index === 0) ? 0 : -1}
-                          onClick={() => setDivisionId(div.id)}
+                          onClick={() => { setDivisionId(div.id); clearFieldError('divisionId'); }}
                           onKeyDown={(e) => onRadioKeyDown(e, index)}
                           className={keyClass(selected ? 'ink' : 'line', 'w-full min-h-12 flex-col items-start gap-0 leading-tight py-2 text-left')}
                         >
@@ -502,6 +565,7 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
                       );
                     })}
                   </div>
+                  <FieldError field="divisionId" errors={fieldErrors} />
                 </div>
 
                 {teamDivision && (
@@ -535,10 +599,13 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
                     type="text"
                     required
                     value={athleteName}
-                    onChange={(e) => setAthleteName(e.target.value)}
+                    onChange={(e) => { setAthleteName(e.target.value); clearFieldError('athleteName'); }}
                     placeholder="e.g. Jordan Demo"
+                    aria-invalid={fieldErrors.athleteName ? true : undefined}
+                    aria-describedby={describedBy('athleteName')}
                     className={INPUT}
                   />
+                  <FieldError field="athleteName" errors={fieldErrors} />
                 </div>
 
                 <div className={CELL}>
@@ -548,10 +615,13 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
                     type="email"
                     required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => { setEmail(e.target.value); clearFieldError('email'); }}
                     placeholder="e.g. athlete@example.com"
+                    aria-invalid={fieldErrors.email ? true : undefined}
+                    aria-describedby={describedBy('email')}
                     className={INPUT}
                   />
+                  <FieldError field="email" errors={fieldErrors} />
                 </div>
 
                 <div className={`${CELL} col-span-full`}>
@@ -561,11 +631,13 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
                     type="text"
                     required
                     value={emergencyContact}
-                    onChange={(e) => setEmergencyContact(e.target.value)}
+                    onChange={(e) => { setEmergencyContact(e.target.value); clearFieldError('emergencyContact'); }}
                     placeholder="e.g. Taylor Demo (Spouse) 717-555-0199"
-                    aria-describedby="reg-emergency-help"
+                    aria-invalid={fieldErrors.emergencyContact ? true : undefined}
+                    aria-describedby={describedBy('emergencyContact', 'reg-emergency-help')}
                     className={INPUT}
                   />
+                  <FieldError field="emergencyContact" errors={fieldErrors} />
                   <p id="reg-emergency-help" className={NOTE}>
                     A name and a phone number with at least 7 digits. Only the promoter sees this.
                   </p>
@@ -579,16 +651,19 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
                     required
                     value={dateOfBirth}
                     max={todayIsoDate()}
-                    onChange={(e) => setDateOfBirth(e.target.value)}
+                    onChange={(e) => { setDateOfBirth(e.target.value); clearFieldError('dateOfBirth'); }}
                     aria-label="Athlete date of birth"
-                    aria-describedby="reg-dob-help"
+                    aria-invalid={fieldErrors.dateOfBirth ? true : undefined}
+                    aria-describedby={describedBy('dateOfBirth', 'reg-dob-help')}
                     className={`${INPUT} sm:w-64`}
                   />
+                  <FieldError field="dateOfBirth" errors={fieldErrors} />
                   <p id="reg-dob-help" className={NOTE}>
                     {ageOnMeetDay === null && 'Only the promoter sees this. Athletes under 18 on competition day are registered by a parent or legal guardian.'}
                     {ageOnMeetDay !== null && ageOnMeetDay < MIN_ATHLETE_AGE && (
                       <span className="text-ink font-bold">
-                        Age {Math.max(ageOnMeetDay, 0)} on competition day. Athletes must be at least {MIN_ATHLETE_AGE}. Contact the promoter about younger athletes.
+                        Age {Math.max(ageOnMeetDay, 0)} on competition day.
+                        {!fieldErrors.dateOfBirth && ` Athletes must be at least ${MIN_ATHLETE_AGE}. Contact the promoter about younger athletes.`}
                       </span>
                     )}
                     {isMinor && (
@@ -606,10 +681,14 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
                           id="reg-guardian-name"
                           type="text"
                           value={guardianName}
-                          onChange={(e) => setGuardianName(e.target.value)}
+                          onChange={(e) => { setGuardianName(e.target.value); clearFieldError('guardianName'); }}
                           placeholder="e.g. Jordan Demo"
+                          required
+                          aria-invalid={fieldErrors.guardianName ? true : undefined}
+                          aria-describedby={describedBy('guardianName')}
                           className={INPUT}
                         />
+                        <FieldError field="guardianName" errors={fieldErrors} />
                       </div>
                       <div className="flex flex-col gap-1.5">
                         <label htmlFor="reg-guardian-contact"><Cap as="span">Parent / guardian phone or email *</Cap></label>
@@ -617,10 +696,14 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
                           id="reg-guardian-contact"
                           type="text"
                           value={guardianContact}
-                          onChange={(e) => setGuardianContact(e.target.value)}
+                          onChange={(e) => { setGuardianContact(e.target.value); clearFieldError('guardianContact'); }}
                           placeholder="e.g. 717-555-0100 or guardian@example.com"
+                          required
+                          aria-invalid={fieldErrors.guardianContact ? true : undefined}
+                          aria-describedby={describedBy('guardianContact')}
                           className={INPUT}
                         />
+                        <FieldError field="guardianContact" errors={fieldErrors} />
                       </div>
                       <p className={`sm:col-span-2 ${NOTE}`}>
                         By continuing you confirm you are the athlete&apos;s parent or legal guardian. You will accept the waiver on the

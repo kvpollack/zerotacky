@@ -303,6 +303,52 @@ export function validateRegistrationInput(
   return null;
 }
 
+// UI group C (12/1, S25): the same checks as validateRegistrationInput, reported per field so step 1 of the register
+// form can print each message under the field it belongs to and focus the first one. Same rules and, but for the
+// division line (nothing picked yet reads better as "Choose a division."), the same messages; the
+// closed-registration, waiver and waiver-version checks stay with validateRegistrationInput (they are not fields on
+// step 1). REGISTRATION_FIELDS is the order the fields sit in on the form. test/groupC.test.mjs holds the two in step.
+export const REGISTRATION_FIELDS = [
+  'divisionId', 'athleteName', 'email', 'emergencyContact', 'dateOfBirth', 'guardianName', 'guardianContact',
+] as const;
+export type RegistrationField = (typeof REGISTRATION_FIELDS)[number];
+export type RegistrationFieldErrors = Partial<Record<RegistrationField, string>>;
+
+export function validateRegistrationFields(
+  input: Pick<RegistrationSubmission, 'divisionId' | 'athleteName' | 'email' | 'emergencyContact' | 'dateOfBirth' | 'guardian'>,
+  meet: PublicRegistrationMeet,
+  today: string = todayIsoDate()
+): RegistrationFieldErrors {
+  const errors: RegistrationFieldErrors = {};
+  if (!meet.divisions.some((d) => d.id === input.divisionId)) {
+    errors.divisionId = 'Choose a division.';
+  }
+  if ((input.athleteName ?? '').trim().length < 2) errors.athleteName = 'Please enter the athlete full name.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((input.email ?? '').trim())) errors.email = 'Please enter a valid email address.';
+  const emergencyErr = validateEmergencyContact(input.emergencyContact);
+  if (emergencyErr) errors.emergencyContact = emergencyErr;
+
+  // Date of birth judged on its own (a stand-in guardian that always passes), then the guardian's two fields one at a
+  // time, so a minor with both blank sees both lines and not only the first.
+  const PASS_NAME = 'xx';
+  const PASS_CONTACT = '0000000';
+  const dobErr = validateAthleteAge(input.dateOfBirth, meet.date, { name: PASS_NAME, contact: PASS_CONTACT }, today);
+  if (dobErr) {
+    errors.dateOfBirth = dobErr;
+  } else if (isMinorOnMeetDay(input.dateOfBirth, meet.date, today)) {
+    const nameErr = validateGuardian({ name: input.guardian?.name ?? '', contact: PASS_CONTACT });
+    if (nameErr) errors.guardianName = nameErr;
+    const contactErr = validateGuardian({ name: PASS_NAME, contact: input.guardian?.contact ?? '' });
+    if (contactErr) errors.guardianContact = contactErr;
+  }
+  return errors;
+}
+
+// The first field with a message, in form order; null when the step is clean.
+export function firstRegistrationError(errors: RegistrationFieldErrors): RegistrationField | null {
+  return REGISTRATION_FIELDS.find((f) => Boolean(errors[f])) ?? null;
+}
+
 // Deadline and capacity gate. 'waitlist' status takes every submission onto the waitlist; 'open' refuses
 // submissions after the deadline and, once the roster is at the cap, takes them onto the waitlist too (034,
 // reason 'full'). Mirrors zt_submit_registration_body.

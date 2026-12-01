@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth/useAuth';
 import { createSyncClient, readSyncEnv } from '@/lib/sync/client';
-import { Cap, KeyButton, keyClass, textLink } from '@/components/website/sheet';
+import { Cap, KeyButton, actionLink, textLink } from '@/components/website/sheet';
 
 // "Gym owner? Claim it" and "Not right? Report it" share one form (015 gym_claims). Nothing changes on the listing when
 // a claim is filed; Kurt reviews and the owner flow comes after the meet (ROADMAP 6). Signed-in users get their email
@@ -56,8 +56,11 @@ export default function GymClaimClient({ gymId, gymName, gymSlug }: { gymId: str
     }
   }
 
-  // Hand redraw in the sheet grammar (11/5, sweep item 5): claim / report as two keys, the form as one ruled block
-  // with a cap over each input; the receipt is the same block with a pen heading.
+  // Hand redraw in the sheet grammar (11/5, sweep item 5): the form as one ruled block with a cap over each input; the
+  // receipt is the same block with a pen heading.
+  // UI group C (12/1, merged audit row 19): the fields sat in ruled cells, a rule between inputs that already have
+  // borders. One frame now, fields 24 px apart, no rules between them. Claim / report were two 48 px keys above the
+  // form; the page opens in the mode its link asked for and the other mode is a link under the heading.
   const NOTE = 'text-[13px] leading-snug text-ink-muted';
 
   return (
@@ -65,14 +68,6 @@ export default function GymClaimClient({ gymId, gymName, gymSlug }: { gymId: str
       <Link href={`/gyms/${gymSlug}`} className="inline-flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-[0.04em] text-ink-muted hover:text-ink no-underline self-start">
         <span aria-hidden="true">←</span> Back to {gymName}
       </Link>
-
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="What would you like to do">
-        {(['claim', 'report'] as Kind[]).map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)} className={keyClass(kind === k ? 'pen' : 'line')}>
-            {k === 'claim' ? 'Claim this gym' : 'Report a problem'}
-          </button>
-        ))}
-      </div>
 
       {done ? (
         <section className="zt-block grid-cols-1">
@@ -87,38 +82,41 @@ export default function GymClaimClient({ gymId, gymName, gymSlug }: { gymId: str
           </div>
         </section>
       ) : (
-        <form onSubmit={submit} className="zt-block grid-cols-1">
-          <div className="flex flex-col gap-1.5 px-5 py-5 sm:px-6">
+        <form onSubmit={submit} className="border-2 border-rule bg-sheet flex flex-col gap-6 px-5 py-5 sm:px-6" data-testid="gym-claim-form">
+          <div className="flex flex-col gap-1.5">
             <h1 className="text-[22px] font-bold leading-tight text-ink">{kind === 'claim' ? `Claim ${gymName}` : `Report a problem with ${gymName}`}</h1>
             <p className={NOTE}>
               {kind === 'claim'
                 ? 'This listing was built from the gym\u2019s own website. Claiming it lets you correct the details, list your equipment, and link your shows. We confirm each claim by hand.'
                 : 'Closed, moved, wrong equipment, wrong hours: tell us and we will fix or remove the listing.'}
             </p>
+            <button type="button" onClick={() => { setKind(kind === 'claim' ? 'report' : 'claim'); setError(null); }} className={`${actionLink} text-[13px] self-start`} data-testid="claim-mode-switch">
+              {kind === 'claim' ? 'Not your gym? Report a problem instead' : 'Own or run this gym? Claim it instead'}
+            </button>
           </div>
-          <div className="flex flex-col gap-1.5 px-5 py-4 sm:px-6">
+          <div className="flex flex-col gap-1.5">
             <label htmlFor="claim-name"><Cap as="span">Your name</Cap></label>
             <input id="claim-name" className="zt-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required autoComplete="name" />
             {auth.user && <p className={NOTE}>Filled from your account. Change it if you are filing this for someone else.</p>}
           </div>
-          <div className="flex flex-col gap-1.5 px-5 py-4 sm:px-6">
+          <div className="flex flex-col gap-1.5">
             <label htmlFor="claim-email"><Cap as="span">Email</Cap></label>
             <input id="claim-email" className="zt-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} required autoComplete="email" />
             {kind === 'claim' && <p className={NOTE}>An address at the gym&rsquo;s own domain is the fastest way to confirm a claim.</p>}
           </div>
           {kind === 'claim' && (
-            <div className="flex flex-col gap-1.5 px-5 py-4 sm:px-6">
+            <div className="flex flex-col gap-1.5">
               <label htmlFor="claim-role"><Cap as="span">Your role</Cap></label>
               <select id="claim-role" className="zt-input" value={role} onChange={(e) => setRole(e.target.value)}>
                 {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             </div>
           )}
-          <div className="flex flex-col gap-1.5 px-5 py-4 sm:px-6">
+          <div className="flex flex-col gap-1.5">
             <label htmlFor="claim-message"><Cap as="span">{kind === 'claim' ? 'Anything we should know (optional)' : 'What is wrong?'}</Cap></label>
             <textarea id="claim-message" className="zt-input min-h-[96px]" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} />
           </div>
-          <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
+          <div className="flex flex-col gap-3">
             {error && <p className="text-[13px] font-bold text-redpen" role="alert">{error}</p>}
             <KeyButton type="submit" variant="pen" disabled={busy} className="self-start">
               {busy ? 'Sending…' : kind === 'claim' ? 'Send claim' : 'Send report'}

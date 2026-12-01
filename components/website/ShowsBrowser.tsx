@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { filterPublicShows } from '@/lib/website/filters';
+import { useUtcToday } from '@/lib/website/useUtcToday';
 import ShowRows from './ShowRows';
 import { Cap, KeyButton, MoreFiltersToggle, actionLink } from './sheet';
 import type { PublicShowSummary, ShowCompetitionStatus } from '@/lib/website/types';
@@ -11,6 +12,8 @@ interface ShowsBrowserProps {
   initialShows: PublicShowSummary[];
   availableStates: string[];
   availableImplements: string[];
+  /** The UTC day the server rendered with (lib/website/useUtcToday.ts). */
+  today: string;
 }
 
 // Hand redraw in the sheet grammar (11/5, sweep item 5): one ruled block, a cap over each input, count + reset in the
@@ -21,7 +24,9 @@ export default function ShowsBrowser({
   initialShows,
   availableStates,
   availableImplements,
+  today: serverToday,
 }: ShowsBrowserProps) {
+  const today = useUtcToday(serverToday);
   const [search, setSearch] = useState('');
   const [competitionStatus, setCompetitionStatus] = useState<ShowCompetitionStatus | 'ALL'>('ALL');
   const [stateFilter, setStateFilter] = useState<string>('ALL');
@@ -47,8 +52,9 @@ export default function ShowsBrowser({
         implementTag,
         federation,
         divisionQuery,
+        today,
       }),
-    [initialShows, search, competitionStatus, stateFilter, implementTag, federation, divisionQuery]
+    [initialShows, search, competitionStatus, stateFilter, implementTag, federation, divisionQuery, today]
   );
 
   const hasActiveFilters =
@@ -167,7 +173,7 @@ export default function ShowsBrowser({
           </div>
         </div>
       ) : (
-        <ShowRows shows={filteredShows} detail />
+        <ShowRows shows={filteredShows} detail today={today} />
       )}
     </div>
   );

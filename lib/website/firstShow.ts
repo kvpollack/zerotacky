@@ -43,10 +43,13 @@ export const FIRST_SHOW_INTRO = {
   title: 'Set up your first show',
   lede:
     'This walks one made-up meet, the Iron Harbor Classic, from a blank screen to meet day. Every screen below is the real one you will use, and each step says what it changes for athletes and spectators. Budget about half an hour the first time.',
+  // UI group C (12/1, merged audit row 15): three lines that each fit one line of a 390 px phone (they ran to 17).
+  // What was trimmed is said where it applies: ticking Promoter and the phone scorer on How It Works, join codes in
+  // step 9. test/groupC.test.mjs holds the length.
   needs: [
-    'A ZeroTacky account with Promoter ticked on the Account page. The meet belongs to that account, so it follows you from laptop to phone and only you can change it.',
-    'A laptop for the setup. The phone scorer can build the meet itself under Meet Setup (divisions, stations, events, athletes), but Listing and Registrations live on My Meets only, and the tabs are easier to read on a bigger screen.',
-    'On the day: one phone per judge and one for the pit crew. Volunteers do not need accounts; they join with a code you hand out in step 9.',
+    'An account with Promoter ticked.',
+    'A laptop for the setup.',
+    'Phones for judges and pit crew.',
   ],
 };
 

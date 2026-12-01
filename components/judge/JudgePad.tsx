@@ -16,6 +16,7 @@ import type { Mode } from '@/lib/theme/promoter';
 import { bestLiftAttempt, stationById, stationForDivision } from '@/lib/engine';
 import { distanceUnit, distanceUnitWord, weightUnit, weightUnitWord } from '@/lib/units';
 import { revFor } from '@/lib/tv/model';
+import { scorerRevWord } from '@/lib/website/meetStatus';
 import { RuledBlock, Cell, TitleBlock, NoLiftKey, GoodLiftKey } from '@/components/sheet';
 import PadClock from './PadClock';
 import {
@@ -24,7 +25,7 @@ import {
 } from './padModel';
 
 type StatusAction = { id: string; label: string; icon?: React.ComponentType<{ className?: string }> };
-type PadSync = { enabled?: boolean; status?: SyncStatus; link?: { slug: string; role: string } | null; syncNow?: () => void } | null | undefined;
+type PadSync = { enabled?: boolean; status?: SyncStatus; link?: { slug: string; role: string; resultsStatus?: string | null } | null; syncNow?: () => void } | null | undefined;
 
 export type JudgePadProps = {
   mode?: Mode;
@@ -581,7 +582,7 @@ export default function JudgePad(p: JudgePadProps) {
           fields={[
             { cap: 'Title', value: meet.name },
             { cap: 'Sheet', value: `E${ev.eventNumber}${eventCount ? ` of ${eventCount}` : ''}` },
-            { cap: 'Rev', value: <>{rev} {isLocked ? 'Locked' : 'Provisional'}</> },
+            { cap: 'Rev', value: <>{rev} {scorerRevWord(sync?.link?.resultsStatus, isLocked)}</> },
             { cap: 'Division', value: currentDivision.name },
           ]}
         />}

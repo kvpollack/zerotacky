@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 const ROOT = process.env.ZT_ROOT || '..';
 const X = await import(`${ROOT}/lib/website/externalShows.ts`);
 const SF = await import(`${ROOT}/lib/website/sheetFormat.ts`);
+const MS = await import(`${ROOT}/lib/website/meetStatus.ts`);   // UI group C (12/1): showRowStatus lives in the one status function
 
 const row = {
   id: 'a1b2',
@@ -74,7 +75,7 @@ describe('externalRowToSummary', () => {
 describe('sheetFormat external branch', () => {
   test('status reads "Registers elsewhere" and is never live', () => {
     const s = X.externalRowToSummary(row);
-    assert.deepEqual(SF.showRowStatus(s), { text: 'Upcoming · Registers elsewhere', live: false });
+    assert.deepEqual(MS.showRowStatus(s), { text: 'Upcoming · Registers elsewhere', live: false });
   });
   test('row link goes to the registration page, flagged external', () => {
     const s = X.externalRowToSummary(row);

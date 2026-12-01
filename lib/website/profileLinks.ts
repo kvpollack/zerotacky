@@ -84,13 +84,5 @@ export function splitShows(shows: ProfileShowLink[], today = new Date().toISOStr
   return { upcoming, past };
 }
 
-export const COMPETITION_STATUS_LABELS: Record<string, string> = {
-  upcoming: 'Upcoming',
-  live: 'Live',
-  completed: 'Completed',
-  postponed: 'Postponed',
-  cancelled: 'Cancelled',
-};
-export function competitionStatusLabel(status: string): string {
-  return COMPETITION_STATUS_LABELS[status] ?? (status ? status.replace(/_/g, ' ') : '');
-}
+// competitionStatusLabel lived here until UI group C (12/1, S13). The competition word now comes from the one status
+// function (lib/website/meetStatus.ts, competitionWord), which also knows when a show's date has passed.

@@ -101,6 +101,7 @@ export function mapMeetRowToPublicShowSummary(
     competitionStatus: listing.competitionStatus,
     registrationStatus: listing.registrationStatus,
     resultsStatus: listing.resultsStatus,
+    ...(listing.registrationDeadline ? { registrationDeadline: listing.registrationDeadline } : {}),
     isDemoFixture: Boolean(meetRow.is_demo),
     liveScoreboardPath: `/m/${meetRow.slug}`,
     lastUpdatedIso: meetRow.updated_at ?? undefined,

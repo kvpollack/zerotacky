@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { Cap, textLink } from '@/components/website/sheet';
 import type { MyAthleteMeet } from '@/lib/promoter/contract';
 import { athleteMeetBadge, bucketAthleteMeets } from '@/lib/promoter/rules';
+import { longIsoDate } from '@/lib/website/sheetFormat';
+import { competitionWord } from '@/lib/website/meetStatus';
 import { usePromoterApi } from '@/lib/promoter/usePromoterApi';
 
 // Athlete side of My Meets (010, Kurt 10/19): Following -> Registered (upcoming) -> Completed. Rendered for every
@@ -83,9 +85,9 @@ export default function AthleteMeetsSection() {
                       <Cap as="span" className="whitespace-nowrap pt-0.5">{athleteMeetBadge(r)}</Cap>
                     </div>
                     <div className="text-[13px] text-ink-muted">
-                      {r.date || 'Date TBA'}
+                      {r.date ? longIsoDate(r.date) : 'Date TBA'}
                       {r.divisionName ? ` · ${r.divisionName}` : ''}
-                      {r.competitionStatus !== 'upcoming' ? ` · ${r.competitionStatus}` : ''}
+                      {competitionWord(r.competitionStatus, r.date) !== 'Upcoming' ? ` · ${competitionWord(r.competitionStatus, r.date)}` : ''}
                     </div>
                     {(g.id === 'completed' || r.kind === 'follow') && (
                       <div className="flex flex-wrap gap-3 pt-0.5 text-[13px]">

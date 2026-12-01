@@ -8,7 +8,8 @@
 import React from 'react';
 import Link from 'next/link';
 import type { PublicShowSummary } from '@/lib/website/types';
-import { showRowLink, showRowStatus, splitIsoDate, venueLine } from '@/lib/website/sheetFormat';
+import { showRowLink, splitIsoDate, venueLine } from '@/lib/website/sheetFormat';
+import { showRowStatus } from '@/lib/website/meetStatus';
 import { actionLink } from './sheet';
 
 const H = 'flex items-center h-[34px] px-3.5 text-xs tracking-[0.06em] uppercase text-ink-muted';
@@ -20,13 +21,15 @@ function divisionsShort(labels: string[]): string {
 
 // `detail` (the /shows list): the promoter's note, every division and every implement under the name, as text lines
 // (desktop table only; on phones those lists live on the show page).
-export default function ShowRows({ shows, ariaLabelledby, detail = false }: { shows: PublicShowSummary[]; ariaLabelledby?: string; detail?: boolean }) {
+// `today` (UI group C, 12/1): the UTC day the status phrase is computed for. A client parent that hydrates a cached page
+// passes useUtcToday(); a server page leaves it out.
+export default function ShowRows({ shows, ariaLabelledby, detail = false, today }: { shows: PublicShowSummary[]; ariaLabelledby?: string; detail?: boolean; today?: string }) {
   return (
     <>
       <ul aria-labelledby={ariaLabelledby} className="md:hidden border-2 border-rule bg-sheet">
         {shows.map((show) => {
           const d = splitIsoDate(show.date);
-          const st = showRowStatus(show);
+          const st = showRowStatus(show, today);
           const go = showRowLink(show);
           const venue = venueLine(show.venue);
           const source = show.externalUrl ? `Listed on ${show.externalHost}` : show.isDemoFixture ? 'Demo fixture' : '';
@@ -69,7 +72,7 @@ export default function ShowRows({ shows, ariaLabelledby, detail = false }: { sh
         </div>
         {shows.map((show) => {
           const d = splitIsoDate(show.date);
-          const st = showRowStatus(show);
+          const st = showRowStatus(show, today);
           const go = showRowLink(show);
           return (
             <div role="row" key={show.id} className="contents">

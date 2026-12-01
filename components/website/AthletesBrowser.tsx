@@ -20,6 +20,9 @@ interface AthletesBrowserProps {
 
 // Hand redraw in the sheet grammar (11/5, sweep item 5): one ruled filter block, people as cells of a ruled grid
 // (square avatar with initials when there is no photo, name, @handle, role chips, location, favorite lift).
+// UI group C (12/1, merged audit row 7): the grid drew three ruled columns whatever the count, so one trainer sat in
+// a 1,376 px block beside two empty ruled cells. Columns now come from the width (as many 280 px tracks as fit), each
+// person's cell draws its own rule and nothing is drawn where nobody is; a cell never grows past 440 px; names 20/26.
 const CHIP = 'inline-flex items-center border border-rule px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.04em] text-ink whitespace-nowrap';
 function initials(name: string): string {
   const parts = name.replace(/^@/, '').split(/[\s_.-]+/).filter(Boolean);
@@ -91,9 +94,9 @@ export default function AthletesBrowser({ initialAthletes, availableStates, init
           </p>
         </div>
       ) : (
-        <ul className="zt-block grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] pr-[2px] pb-[2px]" data-testid="people-grid">
           {filtered.map((a) => (
-            <li key={a.id} className="min-w-0">
+            <li key={a.id} className="min-w-0 max-w-[440px] border-2 border-rule bg-sheet -mr-[2px] -mb-[2px]">
               <Link href={athleteProfilePath(a.username)} className="flex gap-4 px-4 py-4 sm:px-5 h-full no-underline hover:bg-ground group">
                 <div className="w-14 h-14 shrink-0 border-2 border-rule bg-ground flex items-center justify-center overflow-hidden">
                   {a.avatarUrl ? (
@@ -104,7 +107,7 @@ export default function AthletesBrowser({ initialAthletes, availableStates, init
                   )}
                 </div>
                 <div className="min-w-0 flex flex-col gap-1">
-                  <div className="text-[17px] font-bold leading-tight text-ink truncate group-hover:text-pen">{a.displayName}</div>
+                  <div className="text-[20px] font-bold leading-[26px] text-ink truncate group-hover:text-pen">{a.displayName}</div>
                   <Cap as="span" className="truncate">@{a.username}</Cap>
                   {a.badges.length > 0 && (
                     <div className="flex flex-wrap gap-1 pt-0.5">
@@ -120,10 +123,6 @@ export default function AthletesBrowser({ initialAthletes, availableStates, init
                 </div>
               </Link>
             </li>
-          ))}
-          {/* fill the last row so the ruled grid shows no dark holes */}
-          {Array.from({ length: (6 - (filtered.length % 6)) % 6 }).map((_, i) => (
-            <li key={`fill-${i}`} aria-hidden="true" className={`hidden ${i < (2 - (filtered.length % 2)) % 2 ? 'sm:block' : ''} ${i < (3 - (filtered.length % 3)) % 3 ? 'lg:block' : 'lg:hidden'}`} />
           ))}
         </ul>
       )}

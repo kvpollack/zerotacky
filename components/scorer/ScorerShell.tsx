@@ -9,6 +9,7 @@
 import React from 'react';
 import type { Athlete, Division, EventDef, Meet, Result } from '@/lib/types';
 import type { Mode } from '@/lib/theme/promoter';
+import { scorerRevWord } from '@/lib/website/meetStatus';
 import { hasCustomEventOrder, stationById, stationEvents, stationForDivision, stationPosition } from '@/lib/engine';
 import { revFor } from '@/lib/tv/model';
 import { RuledBlock, TitleBlock } from '@/components/sheet';
@@ -37,7 +38,7 @@ export function ScorerFrame({ mode, children }: { mode: Mode; children: React.Re
   );
 }
 
-export type ScorerSync = { enabled?: boolean; status?: SyncStatus; link?: { slug: string; role: string } | null; syncNow?: () => void } | null | undefined;
+export type ScorerSync = { enabled?: boolean; status?: SyncStatus; link?: { slug: string; role: string; resultsStatus?: string | null } | null; syncNow?: () => void } | null | undefined;
 
 export type ScorerHeaderProps = {
   tab: Tab;
@@ -212,9 +213,11 @@ export type ScorerNavProps = {
   locked?: boolean;
   /** The judge pad's pinned key bar is on screen: the page reserves its height too. */
   judgeBar?: boolean;
+  /** meets.results_status from the last pull on a linked phone (S13): REV reads Final once the promoter marked it. */
+  resultsStatus?: string | null;
 };
 
-export function ScorerNav({ tab, setTab, roleLock, meet, results, currentDivision, currentEvent, eventCount, setupSection, divisionAthletes, locked, judgeBar }: ScorerNavProps) {
+export function ScorerNav({ tab, setTab, roleLock, meet, results, currentDivision, currentEvent, eventCount, setupSection, divisionAthletes, locked, judgeBar, resultsStatus }: ScorerNavProps) {
   const tabs = navTabs(roleLock);
   const rev = revFor(results, divisionAthletes);
   return (
@@ -228,7 +231,7 @@ export function ScorerNav({ tab, setTab, roleLock, meet, results, currentDivisio
         fields={[
           { cap: 'Title', value: meet.name },
           { cap: 'Sheet', value: sheetLabel(tab, { event: currentEvent, eventCount, setupSection }) },
-          { cap: 'Rev', value: <>{rev} {locked && tab === 'judge' ? 'Locked' : 'Provisional'}</> },
+          { cap: 'Rev', value: <>{rev} {scorerRevWord(resultsStatus, Boolean(locked) && tab === 'judge')}</> },
           { cap: 'Division', value: currentDivision?.name ?? '\u2014' },
         ]}
       />

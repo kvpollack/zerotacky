@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import WebsiteShell from '@/components/website/WebsiteShell';
 import ShowsBrowser from '@/components/website/ShowsBrowser';
 import { listPublicShows } from '@/lib/website/data';
+import { utcToday } from '@/lib/website/meetStatus';
 import { collectDistinctImplementTags, collectDistinctStates } from '@/lib/website/filters';
 import Link from 'next/link';
 import { canonical } from '@/lib/website/seo';
@@ -58,6 +59,7 @@ export default async function ShowsDirectoryPage() {
           initialShows={shows}
           availableStates={states}
           availableImplements={implementTags}
+          today={utcToday()}
         />
       )}
 

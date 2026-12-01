@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const F = await import(`${process.env.ZT_ROOT || '..'}/lib/website/sheetFormat.ts`);
-const { describeShowLifecycle } = await import(`${process.env.ZT_ROOT || '..'}/lib/website/filters.ts`);
+const { meetStatus } = await import(`${process.env.ZT_ROOT || '..'}/lib/website/meetStatus.ts`);
 const css = read('app/globals.css');
 
 describe('S12 place lines', () => {
@@ -50,12 +50,13 @@ describe('S12 / S24 registration phrase', () => {
   });
   test('no lifecycle label says N/A', () => {
     for (const s of ['open', 'closed', 'waitlist', 'day_of_only', 'not_applicable', 'not_provided']) {
-      assert.ok(!/N\/A/i.test(describeShowLifecycle('upcoming', s, 'not_started').registrationLabel), s);
+      const st = meetStatus({ competitionStatus: 'upcoming', registrationStatus: s, resultsStatus: 'not_started' });   // group C: the one status function
+      assert.ok(!/N\/A/i.test(`${st.registration} ${st.registrationPhrase} ${st.headline}`), s);
     }
   });
   test('the register band, the notice and the final key carry the waitlist', () => {
     const src = read('components/register/RegisterClient.tsx');
-    assert.ok(src.includes("regShort && `Registration: ${regShort}`"), 'band uses the short phrase');
+    assert.ok(src.includes('status={[status.headline, meet.listing.federation]}'), 'band prints the one status phrase (group C, S13)');
     assert.ok(!src.includes('`Registration: ${life.registrationLabel}`'), 'the doubled band label is gone');
     assert.ok(src.includes("'Join the waitlist'"), 'final key names the waitlist');
     assert.ok(src.includes('data-testid="waitlist-line"'), 'the waitlist notice is a ruled line');

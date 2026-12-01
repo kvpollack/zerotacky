@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const ROOT = process.env.ZT_ROOT || '..';
 const F = await import(`${ROOT}/lib/website/filters.ts`);
+const MS = await import(`${ROOT}/lib/website/meetStatus.ts`);
 const A = await import(`${ROOT}/lib/website/standingsAdapter.ts`);
 const X = await import(`${ROOT}/lib/website/fixtures.ts`);
 
@@ -49,20 +50,13 @@ describe('website filters: shows & gyms', () => {
 
 describe('website lifecycle & podium certification rules', () => {
   test('only completed + final results can render an official finalized podium', () => {
-    const upcomingClosed = F.describeShowLifecycle('upcoming', 'closed', 'not_started');
-    assert.equal(upcomingClosed.canRenderOfficialPodium, false);
-
-    const liveProvisional = F.describeShowLifecycle('live', 'closed', 'in_progress');
-    assert.equal(liveProvisional.canRenderOfficialPodium, false);
-
-    const completedProvisional = F.describeShowLifecycle('completed', 'closed', 'provisional');
-    assert.equal(completedProvisional.canRenderOfficialPodium, false);
-
-    const postponedWaitlist = F.describeShowLifecycle('postponed', 'waitlist', 'not_started');
-    assert.equal(postponedWaitlist.canRenderOfficialPodium, false);
-
-    const completedFinal = F.describeShowLifecycle('completed', 'closed', 'final');
-    assert.equal(completedFinal.canRenderOfficialPodium, true);
+    // UI group C (12/1, S13): the rule moved from filters.describeShowLifecycle to the one status function.
+    const official = (competitionStatus, registrationStatus, resultsStatus) => MS.meetStatus({ competitionStatus, registrationStatus, resultsStatus }).officialFinal;
+    assert.equal(official('upcoming', 'closed', 'not_started'), false);
+    assert.equal(official('live', 'closed', 'in_progress'), false);
+    assert.equal(official('completed', 'closed', 'provisional'), false);
+    assert.equal(official('postponed', 'waitlist', 'not_started'), false);
+    assert.equal(official('completed', 'closed', 'final'), true);
   });
 
   test('standingsAdapter preserves tied 1st-place overall podiums (#1, #1, #3) and <3 finisher divisions', () => {

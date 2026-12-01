@@ -2,13 +2,11 @@
 // Unit-tested in test/website.test.mjs.
 
 import { haversineMiles } from '../geo/geo';
+import { meetStatus } from './meetStatus';
 import type {
   GymFilterQuery,
   PublicShowSummary,
-  ResultsFinalizationStatus,
-  ShowCompetitionStatus,
   ShowFilterQuery,
-  ShowRegistrationStatus,
   StrongmanGymListing,
 } from './types';
 
@@ -30,8 +28,12 @@ export function filterPublicShows(
   const divQuery = (query.divisionQuery ?? '').trim().toLowerCase();
 
   return shows.filter((show) => {
-    if (status !== 'ALL' && show.competitionStatus !== status) {
-      return false;
+    // UI group C (12/1, S13): the Upcoming filter does not list a show whose row reads "Date passed" (stored as
+    // upcoming, a day or more past its date). Those rows stay under All.
+    if (status !== 'ALL') {
+      if (show.competitionStatus !== status) return false;
+      if (status === 'upcoming' && !show.externalUrl
+        && meetStatus({ ...show, frozen: Boolean(show.isDemoFixture) }, query.today).phase === 'date_passed') return false;
     }
 
     if (state !== 'ALL' && show.venue.state.toUpperCase() !== state) {
@@ -169,48 +171,5 @@ export function collectDistinctStates(
   return Array.from(set).sort((a, b) => a.localeCompare(b));
 }
 
-export function describeShowLifecycle(
-  competitionStatus: ShowCompetitionStatus,
-  registrationStatus: ShowRegistrationStatus,
-  resultsStatus: ResultsFinalizationStatus
-): {
-  competitionLabel: string;
-  registrationLabel: string;
-  resultsLabel: string;
-  canRenderOfficialPodium: boolean;
-} {
-  const compMap: Record<ShowCompetitionStatus, string> = {
-    upcoming: 'Upcoming',
-    live: 'Live Now',
-    completed: 'Completed',
-    postponed: 'Postponed',
-    cancelled: 'Cancelled',
-  };
-
-  const regMap: Record<ShowRegistrationStatus, string> = {
-    open: 'Registration Open',
-    closed: 'Registration Closed',
-    waitlist: 'Waitlist Only',
-    day_of_only: 'Day-Of Entry Only',
-    not_applicable: 'No Registration',
-    not_provided: 'Registration Not Provided',
-  };
-
-  const resMap: Record<ResultsFinalizationStatus, string> = {
-    not_started: 'No Results Yet',
-    in_progress: 'Live Provisional Standings',
-    provisional: 'Provisional Results (Pending Audit)',
-    final: 'Official Finalized Results',
-  };
-
-  // Official podiums require BOTH completed competition status AND final results status.
-  const canRenderOfficialPodium =
-    competitionStatus === 'completed' && resultsStatus === 'final';
-
-  return {
-    competitionLabel: compMap[competitionStatus],
-    registrationLabel: regMap[registrationStatus],
-    resultsLabel: resMap[resultsStatus],
-    canRenderOfficialPodium,
-  };
-}
+// describeShowLifecycle lived here until UI group C (12/1, S13). Status words, the registration gate and the
+// official-podium rule now come from the one status function: lib/website/meetStatus.ts.

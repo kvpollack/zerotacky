@@ -1,7 +1,6 @@
 // Pure formatting for the website sheets (Phase 3, 11/2). No Date locale calls: the ISO day is split as text so the
 // server and the client agree, and a show on the 14th is the 14th in every time zone.
 import type { PublicShowSummary, ShowRegistrationStatus } from './types';
-import { describeShowLifecycle } from './filters';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -88,17 +87,16 @@ export function registrationShort(status: ShowRegistrationStatus, opts: { full?:
   return map[status];
 }
 
-export type ShowRowStatus = { text: string; live: boolean };
-
-/** One status phrase per row, the way the results table reads it. Live rows are set in pen. */
-export function showRowStatus(s: Pick<PublicShowSummary, 'competitionStatus' | 'registrationStatus' | 'resultsStatus' | 'externalUrl'>): ShowRowStatus {
-  if (s.externalUrl) return { text: 'Upcoming · Registers elsewhere', live: false };
-  const life = describeShowLifecycle(s.competitionStatus, s.registrationStatus, s.resultsStatus);
-  if (s.competitionStatus === 'live') return { text: `${life.competitionLabel} · ${life.resultsLabel}`, live: true };
-  if (s.competitionStatus === 'completed') return { text: life.resultsLabel, live: false };
-  if (s.competitionStatus === 'upcoming') return { text: `${life.competitionLabel} · ${life.registrationLabel}`, live: false };
-  return { text: life.competitionLabel, live: false };
+/** One muted line for everything a block is missing (UI group C, 12/1, row 14): "Schedule, rules: not provided by the
+ *  promoter". The page used to print "Not provided" once per field in full cap-and-value chrome. Labels come in lower
+ *  case; the first is capitalised. '' when nothing is missing. */
+export function missingLine(labels: (string | false | null | undefined)[], who = 'by the promoter'): string {
+  const list = labels.filter((l): l is string => Boolean(l));
+  if (list.length === 0) return '';
+  return `${list[0].charAt(0).toUpperCase()}${list[0].slice(1)}${list.length > 1 ? `, ${list.slice(1).join(', ')}` : ''}: not provided ${who}`;
 }
+
+// showRowStatus moved to ./meetStatus (UI group C, 12/1, S13): the row phrase comes from the one status function.
 
 /** "$75 (Venmo or cash at weigh-in)" -> { amount: "$75", note: "(Venmo or cash at weigh-in)" }; no leading amount -> amount "". */
 export function splitFee(display: string | null | undefined): { amount: string; note: string } {

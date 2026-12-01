@@ -51,11 +51,14 @@ describe('mapProfileLinks', () => {
     assert.deepEqual(upcoming.map((s) => s.slug), ['b', 'c', 'n']);
     assert.deepEqual(past.map((s) => s.slug), ['x', 'a']);
   });
-  test('competitionStatusLabel knows the five statuses and degrades gracefully', () => {
-    assert.equal(L.competitionStatusLabel('live'), 'Live');
-    assert.equal(L.competitionStatusLabel('upcoming'), 'Upcoming');
-    assert.equal(L.competitionStatusLabel('results_pending'), 'results pending');
-    assert.equal(L.competitionStatusLabel(''), '');
+  test('the competition chip word knows the five statuses and degrades gracefully', async () => {
+    // UI group C (12/1, S13): competitionStatusLabel moved into the one status function as competitionWord.
+    const { competitionWord } = await import(`${process.env.ZT_ROOT || '..'}/lib/website/meetStatus.ts`);
+    assert.equal(L.competitionStatusLabel, undefined);
+    assert.equal(competitionWord('live'), 'Live now');
+    assert.equal(competitionWord('upcoming'), 'Upcoming');
+    assert.equal(competitionWord('results_pending'), 'results pending');
+    assert.equal(competitionWord(''), '');
   });
 });
 

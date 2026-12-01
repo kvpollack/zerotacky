@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import WebsiteShell from '@/components/website/WebsiteShell';
-import { Cap, Key, WebCell, keyClass, textLink } from '@/components/website/sheet';
+import { Cap, Key, WebCell, actionLink, keyClass, textLink } from '@/components/website/sheet';
+import JumpSelect from '@/components/website/JumpSelect';
 import { FIRST_SHOW_INTRO, FIRST_SHOW_OUTRO, FIRST_SHOW_STEPS, GUIDE_IMAGE_SIZES } from '@/lib/website/firstShow';
 import { canonical } from '@/lib/website/seo';
 
@@ -16,6 +17,10 @@ export const metadata: Metadata = {
 // lib/website/firstShow.ts so a test can check every image exists and every link lands on a real route.
 // Hand redraw in the sheet grammar (11/5): each step is one ruled block: number + title cell, text cell, a grey
 // "On the public side" cell, then one cell per screenshot. Jump links are small line keys.
+// UI group C (12/1, merged audit rows 15 and 16): the step number sits on the heading's line; "On the public side" is
+// an indented note in the text cell, not a grey cell of its own; a phone gets one "Jump to step" control in place of
+// the ten keys; each screenshot is a link to the full-size picture with a 44 px "View full-size" line under it, and
+// the picture has one 1 px rule (it had a 2 px border inside the ruled cell).
 const H1 = 'text-[28px] sm:text-[34px] font-bold leading-[1.05] text-ink';
 const H2 = 'text-[22px] font-bold leading-tight text-ink';
 const LEDE = 'text-[15px] leading-relaxed text-ink max-w-3xl';
@@ -43,21 +48,28 @@ export default function FirstShowPage() {
               </ul>
             </WebCell>
           </div>
-          <nav aria-label="Steps" className="flex flex-wrap gap-2 pt-1">
-            {FIRST_SHOW_STEPS.map((s, i) => (
-              <a key={s.id} href={`#${s.id}`} className={JUMP}>
-                <span className="font-sheet text-pen text-[15px]" aria-hidden="true">{i + 1}</span> {s.title}
-              </a>
-            ))}
+          <nav aria-label="Steps" className="pt-1">
+            <JumpSelect
+              label="Jump to step"
+              className="sm:hidden"
+              options={FIRST_SHOW_STEPS.map((s, i) => ({ id: s.id, title: `${i + 1}. ${s.title}` }))}
+            />
+            <div className="hidden sm:flex flex-wrap gap-2">
+              {FIRST_SHOW_STEPS.map((s, i) => (
+                <a key={s.id} href={`#${s.id}`} className={JUMP}>
+                  <span className="font-sheet text-pen text-[15px]" aria-hidden="true">{i + 1}</span> {s.title}
+                </a>
+              ))}
+            </div>
           </nav>
         </div>
 
         {FIRST_SHOW_STEPS.map((step, i) => (
           <section key={step.id} id={step.id} aria-labelledby={`${step.id}-heading`} className="zt-block grid-cols-1 scroll-mt-24">
-            <div className="flex gap-4 items-start px-4 py-4 sm:px-5">
-              <span className="font-sheet text-pen text-[34px] leading-none w-10 shrink-0" aria-hidden="true">{i + 1}</span>
-              <div className="flex flex-col gap-1 min-w-0 pt-0.5">
-                <Cap as="span">{step.where}</Cap>
+            <div className="flex flex-col gap-1 px-4 py-4 sm:px-5 min-w-0">
+              <Cap as="span">{step.where}</Cap>
+              <div className="flex items-baseline gap-3">
+                <span className="font-sheet text-pen text-[34px] leading-none shrink-0" aria-hidden="true">{i + 1}</span>
                 <h2 id={`${step.id}-heading`} className={H2}>{step.title}</h2>
               </div>
             </div>
@@ -70,24 +82,27 @@ export default function FirstShowPage() {
               {step.link && (
                 <Link href={step.link.href} className={`text-[13px] ${textLink} self-start`}>{step.link.label} <span aria-hidden="true">→</span></Link>
               )}
-            </WebCell>
-            <WebCell className="bg-ground">
-              <Cap as="span">On the public side</Cap>
-              <p className={`${BODY} max-w-3xl`}>{step.publicSide}</p>
+              <div data-testid="public-side-note" className="ml-1 mt-1 flex max-w-3xl flex-col gap-1 border-l-2 border-rule pl-4">
+                <Cap as="span">On the public side</Cap>
+                <p className={BODY}>{step.publicSide}</p>
+              </div>
             </WebCell>
             {step.images.map((img) => (
-              <figure key={img.src} className="flex flex-col gap-2 px-4 py-4 sm:px-5 min-w-0">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={img.src}
-                  alt={img.alt}
-                  width={GUIDE_IMAGE_SIZES[img.src]?.width}
-                  height={GUIDE_IMAGE_SIZES[img.src]?.height}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-auto border-2 border-rule"
-                />
-                {img.caption && <figcaption className="text-[12px] text-ink-muted">{img.caption}</figcaption>}
+              <figure key={img.src} className="flex flex-col px-4 pt-4 pb-1 sm:px-5 min-w-0">
+                <a href={img.src} target="_blank" rel="noopener noreferrer" className="flex flex-col no-underline">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={img.src}
+                    alt={img.alt}
+                    width={GUIDE_IMAGE_SIZES[img.src]?.width}
+                    height={GUIDE_IMAGE_SIZES[img.src]?.height}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-auto border border-rule"
+                  />
+                  <span className={`${actionLink} self-start text-[13px]`}>View full-size</span>
+                </a>
+                {img.caption && <figcaption className="pb-2 text-[12px] text-ink-muted">{img.caption}</figcaption>}
               </figure>
             ))}
           </section>
