@@ -38,6 +38,9 @@ export interface SyncLink {
   // meets.competition_status as of the last pull. The root splash reads it so a phone that carries a
   // completed or cancelled meet stops offering Resume (10/26); null/absent until the first pull after this shipped.
   competitionStatus?: string | null;
+  // meets.results_status as of the last pull (UI group C, 12/1, S13). The title block's REV word reads it: a linked
+  // phone printed "Provisional" on a meet the promoter had marked final. Absent until the first pull after this shipped.
+  resultsStatus?: string | null;
 }
 
 export type SyncState = 'off' | 'idle' | 'syncing' | 'offline' | 'error' | 'paused';
@@ -515,9 +518,11 @@ export class SyncController {
     if (!this.link || this.paused) return null;
     const gen = this.session;
     const hasPendingAthletes = this.queue.some((q) => q.table === 'athletes');
-    const { results, athletes, latestIso, meetUpdatedAt, competitionStatus } = await pullChanges(this.o.client, this.link.meetId, this.link.since);
+    const { results, athletes, latestIso, meetUpdatedAt, competitionStatus, resultsStatus } = await pullChanges(this.o.client, this.link.meetId, this.link.since);
     if (!this.link || gen !== this.session) return null;   // unlinked or re-authenticated while awaiting
-    if (competitionStatus !== (this.link.competitionStatus ?? null)) { this.link = { ...this.link, competitionStatus }; writeLink(this.o.storage, this.link); }
+    if (competitionStatus !== (this.link.competitionStatus ?? null) || resultsStatus !== (this.link.resultsStatus ?? null)) {
+      this.link = { ...this.link, competitionStatus, resultsStatus }; writeLink(this.o.storage, this.link);
+    }
     const state = this.o.getState();
     const patch: IncomingPatch = {};
     // Config moved on the server (weights, events, stations, units, demo flag): judge phones re-read it. An admin phone

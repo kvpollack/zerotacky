@@ -33,11 +33,14 @@ describe('sheetFormat venue and rows', () => {
     assert.equal(F.venueLine({ city: 'Oslo', state: 'Not provided', country: 'NO' }), 'Oslo');
     assert.equal(F.venueLine({ facilityName: 'York', city: 'York', state: 'PA', country: 'US' }), 'York, PA');
   });
-  test('showRowStatus reads one phrase per lifecycle, live in pen', () => {
-    assert.deepEqual(F.showRowStatus({ competitionStatus: 'live', registrationStatus: 'closed', resultsStatus: 'in_progress' }), { text: 'Live Now · Live Provisional Standings', live: true });
-    assert.deepEqual(F.showRowStatus({ competitionStatus: 'completed', registrationStatus: 'closed', resultsStatus: 'finalized' }).live, false);
-    assert.equal(F.showRowStatus({ competitionStatus: 'upcoming', registrationStatus: 'open', resultsStatus: 'not_started' }).text, 'Upcoming · Registration Open');
-    assert.equal(F.showRowStatus({ competitionStatus: 'cancelled', registrationStatus: 'closed', resultsStatus: 'not_started' }).text, 'Cancelled');
+  test('showRowStatus reads one phrase per lifecycle, live in pen', async () => {
+    // UI group C (12/1, S13): the row phrase comes from the one status function (lib/website/meetStatus.ts).
+    const MS = await import(`${process.env.ZT_ROOT || '..'}/lib/website/meetStatus.ts`);
+    assert.equal(F.showRowStatus, undefined);
+    assert.deepEqual(MS.showRowStatus({ competitionStatus: 'live', registrationStatus: 'closed', resultsStatus: 'in_progress' }), { text: 'Live now · Provisional standings', live: true });
+    assert.deepEqual(MS.showRowStatus({ competitionStatus: 'completed', registrationStatus: 'closed', resultsStatus: 'final' }), { text: 'Completed · Final results', live: false });
+    assert.equal(MS.showRowStatus({ competitionStatus: 'upcoming', registrationStatus: 'open', resultsStatus: 'not_started' }).text, 'Upcoming · Registration open');
+    assert.equal(MS.showRowStatus({ competitionStatus: 'cancelled', registrationStatus: 'closed', resultsStatus: 'not_started' }).text, 'Cancelled');
   });
   test('showRowLink prefers the live board, then results, then the show page', () => {
     assert.deepEqual(F.showRowLink({ slug: 'x', competitionStatus: 'live', liveScoreboardPath: '/m/x' }), { href: '/m/x', label: 'Live board' });

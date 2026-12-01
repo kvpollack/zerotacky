@@ -189,7 +189,9 @@ describe('website data: listPublicShows & getPublicShowBySlug', () => {
       expect(ext.divisionLabels).toEqual(['Novice', 'Open', 'Masters']);
 
       // Existing filters in lib/website/filters.ts work on mapped rows; the external row passes the upcoming and PA filters
-      const upcoming = F.filterPublicShows(res.data, { competitionStatus: 'upcoming' });
+      // `today` is pinned (UI group C, 12/1): the Upcoming filter now leaves out a show whose date has passed, and this
+      // fixture's date is fixed.
+      const upcoming = F.filterPublicShows(res.data, { competitionStatus: 'upcoming', today: '2026-01-01' });
       expect(upcoming.map((s) => s.slug)).toEqual(['iron-furnace-classic-2026', 'ext-ext-1']);
 
       const byState = F.filterPublicShows(res.data, { state: 'PA' });

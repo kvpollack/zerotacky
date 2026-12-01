@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth/useAuth';
 import { usePromoterApi } from '@/lib/promoter/usePromoterApi';
 import { CLAIM_NOTE_MAX, type ClaimStatus } from '@/lib/promoter/contract';
 import type { Athlete, Division } from '@/lib/types';
-import { Cap, KeyButton, WebCell, textLink } from './sheet';
+import { Cap, KeyButton, textLink } from './sheet';
 
 interface Props {
   meetServerId: string;
@@ -55,12 +55,12 @@ export default function ClaimResultClient({ meetServerId, athletes, divisions, i
 
   if (isDemoFixture || !mounted || auth.loading) return null;
 
+  // UI group C (12/1, merged audit row 14): this was a 2 px ruled block around one sentence. It is a plain line now,
+  // with a rule above it only; the form, when opened, sits under the line.
   const shell = (children: React.ReactNode) => (
-    <div className="zt-block grid-cols-1 mt-3">
-      <WebCell className="gap-2">
-        <Cap>Competed here?</Cap>
-        {children}
-      </WebCell>
+    <div className="flex flex-col gap-2 border-t border-rule pt-3" data-testid="claim-result">
+      <Cap>Competed here?</Cap>
+      {children}
     </div>
   );
 

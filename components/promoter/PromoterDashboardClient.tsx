@@ -5,10 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AthleteMeetsSection from './AthleteMeetsSection';
 import { Cap, keyClass, textLink } from '@/components/website/sheet';
-import { longIsoDate, registrationShort, venueWithPlace } from '@/lib/website/sheetFormat';
-import { isRegistrationOpen } from '@/lib/promoter/rules';
+import { longIsoDate, venueWithPlace } from '@/lib/website/sheetFormat';
+import { meetStatus } from '@/lib/website/meetStatus';
 import { slugify } from '@/lib/meetBuilder';
-import { describeShowLifecycle } from '@/lib/website/filters';
 import type { PromoterMeetSummary, PromoterUser } from '@/lib/promoter/contract';
 import { isLiveBackend, setFixtureSignedOutForDev, usePromoterApi } from '@/lib/promoter/usePromoterApi';
 
@@ -295,21 +294,26 @@ export default function PromoterDashboardClient() {
         ) : (
           <div className="zt-block">
             {meets.map((m) => {
-              const life = describeShowLifecycle(
-                m.listing.competitionStatus,
-                m.listing.registrationStatus,
-                m.listing.resultsStatus
-              );
+              // UI group C (12/1, S13): the same status the show page, the register page and the scorer read. It knows
+              // the deadline, the cap and the date, so a meet past its deadline no longer reads "Registration Open".
+              const status = meetStatus({
+                date: m.date,
+                competitionStatus: m.listing.competitionStatus,
+                registrationStatus: m.listing.registrationStatus,
+                resultsStatus: m.listing.resultsStatus,
+                registrationDeadline: m.listing.registrationDeadline,
+                athleteCap: m.listing.athleteCap,
+                rosterCount: m.athleteCount,
+              });
               const listedLabel = m.listing.isPublicListed
                 ? (isLiveBackend() ? 'Listed' : 'Listed (preview)')
                 : (isLiveBackend() ? 'Unlisted' : 'Unlisted (preview)');
               // S12: registration reads as one short phrase and is left out when it does not apply (an imported or
               // scored-only meet printed "REGISTRATION N/A"); the place comes from the shared formatter ("Oslo", not
               // "Oslo,"); the Reg form key shows only while the form takes entries.
-              const regShort = registrationShort(m.listing.registrationStatus);
-              const statusLine = [life.competitionLabel, listedLabel, regShort && `Registration ${regShort}`, life.resultsLabel].filter(Boolean).join(' · ');
+              const statusLine = [status.competition, listedLabel, status.registration && `Registration ${status.registration}`, status.results].filter(Boolean).join(' · ');
               const place = venueWithPlace(m.listing.venue);
-              const takesEntries = isRegistrationOpen(m.listing.registrationStatus);
+              const takesEntries = status.takesEntries;
               return (
                 <article
                   key={m.serverId}

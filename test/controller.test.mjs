@@ -279,6 +279,21 @@ describe('SyncController: config republish reaches judge phones', () => {
     await admin.ctl.tick();
     assert.equal(admin.ctl.link.competitionStatus, 'completed');
   });
+  // UI group C (12/1, S13): the scorer's REV word reads results_status off the link, so the pull has to keep it and
+  // the host has to hear about it in the same tick (the hook re-renders from the status callback).
+  test('pull caches meets.results_status on the link and the status callback carries the new link', async () => {
+    const { judge, srv } = await pair();
+    await judge.ctl.tick();
+    assert.equal(judge.ctl.link.resultsStatus ?? null, srv.db.meets[0].results_status ?? null);
+    const seen = [];
+    const prev = judge.ctl.o.onStatus;
+    judge.ctl.o.onStatus = (s, l) => { seen.push(l?.resultsStatus ?? null); prev?.(s, l); };
+    srv.db.meets[0].results_status = 'final';
+    await judge.ctl.tick();
+    assert.equal(judge.ctl.link.resultsStatus, 'final');
+    assert.equal(JSON.parse(judge.storage.getItem(K.LINK_KEY)).resultsStatus, 'final');
+    assert.equal(seen.at(-1), 'final', 'the last status callback of the tick hands over the updated link');
+  });
   test('attach records meets.updated_at; a plain tick does not re-read config', async () => {
     const { judge, remote } = await pair();
     assert.ok(remote.updatedAt);

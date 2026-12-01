@@ -157,3 +157,17 @@ export function competitionBests(history: ShowHistoryEntry[]): CompetitionBest[]
     }))
     .sort((a, b) => a.label.localeCompare(b.label));
 }
+
+/** Bests that came from the same show and division, under one source line (UI group C, 12/1, merged audit row 17: the
+ *  athlete page printed the show, date and division under every best, three times for three bests from one show).
+ *  Groups keep the order of their first best. */
+export interface BestsByShow { showName: string; showHref: string; dateLabel: string; divisionName: string; items: CompetitionBest[] }
+export function groupBestsByShow(bests: CompetitionBest[]): BestsByShow[] {
+  const groups = new Map<string, BestsByShow>();
+  for (const b of bests) {
+    const key = `${b.showHref}|${b.divisionName}`;
+    if (!groups.has(key)) groups.set(key, { showName: b.showName, showHref: b.showHref, dateLabel: b.dateLabel, divisionName: b.divisionName, items: [] });
+    groups.get(key)!.items.push(b);
+  }
+  return [...groups.values()];
+}

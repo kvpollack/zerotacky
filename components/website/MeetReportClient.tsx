@@ -4,13 +4,13 @@
 import React from 'react';
 import Link from 'next/link';
 import { Cap, KeyButton, SectionCap, WebCell, textLink } from './sheet';
+import { PodiumBlocks, ResultsStats } from './ResultsBlocks';
 import { meetReportCsv, meetReportFilename, type MeetReport } from '@/lib/website/meetReport';
 import { shareOrDownloadText } from '@/lib/download';
 
 const NUM = 'font-sheet text-pen';
 const NOTE = 'text-[13px] leading-snug text-ink-muted';
 const FACT_V = 'text-[15px] font-bold leading-snug text-ink';
-const place = (p: { place: number; tied: boolean }) => `${p.tied ? 'T' : ''}${p.place}`;
 
 export default function MeetReportClient({ report: r, completed }: { report: MeetReport; completed: boolean }) {
   const download = () => { void shareOrDownloadText(meetReportFilename(r), meetReportCsv(r), 'text/csv'); };
@@ -44,47 +44,12 @@ export default function MeetReportClient({ report: r, completed }: { report: Mee
         </div>
       )}
 
-      <section aria-labelledby="field-heading" className="zt-block grid-cols-2 md:grid-cols-5">
-        <h2 id="field-heading" className="sr-only">The field</h2>
-        {[
-          ['Athletes entered', r.totals.entered],
-          ['Scored', r.totals.scored],
-          ['Scratched', r.totals.scratched],
-          ['Divisions', r.totals.divisions],
-          ['Events', r.totals.events],
-        ].map(([label, n]) => (
-          <WebCell key={String(label)} pad="sm" className="min-h-[84px] justify-center gap-1 px-4">
-            <Cap>{label}</Cap>
-            <div className={`${NUM} text-[28px] leading-none`}>{n}</div>
-          </WebCell>
-        ))}
-      </section>
+      {/* Stats strip and podiums are the shared results layout (UI group C, 12/1, S18): the show page draws the same two. */}
+      <ResultsStats totals={r.totals} />
 
       <section aria-labelledby="podiums-heading">
         <SectionCap id="podiums-heading" aside={<span className={NOTE}>{r.isFinal ? 'Official, marked final by the promoter' : 'Provisional'}</span>}>Podiums</SectionCap>
-        <div className={`zt-block grid-cols-1 ${r.divisions.length > 1 ? 'md:grid-cols-2' : ''}`}>
-          {r.divisions.map((d) => (
-            <WebCell key={d.id} pad="none" className="gap-0">
-              <div className="flex items-center justify-between gap-2 px-5 py-3 border-b border-rule">
-                <h3 className="text-base font-bold text-ink">{d.name}</h3>
-                <span className={NOTE}>{d.entered} entered · {d.scored} scored{d.scratched ? ` · ${d.scratched} scratched` : ''}</span>
-              </div>
-              {d.podium.length === 0 ? (
-                <p className={`${NOTE} px-5 py-4`}>No scored finishers.</p>
-              ) : (
-                <ol>
-                  {d.podium.map((p) => (
-                    <li key={`${p.place}-${p.name}`} className="grid grid-cols-[48px_1fr_auto] items-center gap-3 px-5 py-2.5 border-b border-rule last:border-b-0">
-                      <span className={`${NUM} text-[24px] leading-none`}>{place(p)}</span>
-                      <span className="font-bold text-[15px] text-ink truncate">{p.name}</span>
-                      <span className={NOTE}>{p.points} pts · {p.eventWins} event win{p.eventWins === 1 ? '' : 's'}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </WebCell>
-          ))}
-        </div>
+        <PodiumBlocks divisions={r.divisions} />
       </section>
 
       {r.eventWinners.length > 0 && (

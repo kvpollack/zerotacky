@@ -1914,3 +1914,104 @@ on Live at 21.8 s. Four results confirmed in the staging database, then the fixt
 Known: the Control line reads the control row. With Sheet A chosen the TV shows Sheet A only while a station is
 lifting (standings or the idle sheet otherwise), and a completed meet always shows standings. That rule is the TV's,
 from Phase 5, and did not change.
+
+## UI group C: public content order and one status function (12/1, no migration)
+
+Third group of the part 2 build order (`audits/ui-audit-merged-part2-2026-11-27.md` section 5 C): S13, the public half
+of S18, S25, and rows 7, 8, 12, 14, 15, 16, 17, 19, 23 of `audits/ui-audit-merged-2026-11-13.md`. Public pages, the
+register form and the status words on the dashboard and scorer. The signed-in forms and structure are groups D and E.
+
+- **S13 one status function.** `lib/website/meetStatus.ts` `meetStatus(input, today)` works the status out once from
+  the stored competition, registration and results statuses, the date, the deadline, the cap and the roster. Every
+  surface reads it: show band, register band and body, dashboard line, meet detail header, My Meets rows, show rows,
+  gym and athlete chips. Before this the register band read the stored status ("Registration: Open") while the body
+  read the deadline ("closed on 2026-11-07"). New word: a show still stored as upcoming two days after its date reads
+  "Date passed" (one day of grace, since the day is UTC); statuses the promoter set (live, completed, postponed,
+  cancelled) are never overridden by the calendar. The Upcoming filter leaves date-passed shows out. Registration
+  agrees with `decideRegistrationOutcome` (tested over 96 cases).
+- **The day is the browser's on client pages.** `useUtcToday` paints with the server's day and then takes the
+  browser's, so a cached show page does not hold yesterday's word.
+- **Scorer REV word.** `scorerRevWord` reads `results_status` off the sync link (`SyncLink.resultsStatus`, stored by
+  `pull()` beside `competitionStatus`): a linked meet marked final reads "Final", everything else "Provisional".
+  `test/controller.test.mjs` proves the status callback of the same tick hands the hook the updated link.
+- **Rows 14, 23 and S18 (show page).** Results are one section: heading, the report's stats strip
+  (`components/website/ResultsBlocks.tsx`, shared with the meet report), division filter, standings, then the claim
+  prompt as a plain line. Podium cells print only for All Divisions on an official-final show with more than one
+  division, so the top three are not listed twice. One "Last updated" stamp, under the facts strip. Missing data is
+  one muted line per block ("Venue name, schedule, rules: not provided by the promoter"; "by the source" on an
+  imported show, which also drops registration-only fields from the line) instead of "Not provided" under each label.
+  Where the Register key would be, a closed show prints the reason.
+- **Weights matrix.** `weightCell` in `lib/website/format.ts`: a plain load is drawn at display size in pen, a
+  description (callout, fixed implement) at 15/22 in ink; a light tier is a note under the figure; a second line prints
+  only when it adds something (`repeatsLine`: three quarters of its words already in the first line = dropped). The
+  unit mirror (lb under kg) stays. A show with no weights prints one line and an events-only table.
+- **S25 register step 1.** `validateRegistrationFields` in `lib/promoter/rules.ts` reports per field (same rules as
+  `validateRegistrationInput`, tested over 1,944 combinations). The form is `noValidate`, inputs keep `required`,
+  each invalid field gets a red caps line under it (`data-field-error`, `aria-invalid`, `aria-describedby`), the first
+  one takes focus and is scrolled to the middle of the screen (the site header is sticky, so a plain `focus()` parked
+  it under the header), and a line clears when its field changes. The line is 11 px on a phone and 12 px from 1024 px
+  (the 11/9 desktop type scale). Red on a public page is the audited exception.
+- **Row 7 people directory.** Entries draw their own 2 px rule in an auto-fill grid, 440 px at most, no blank filler
+  cells.
+- **Rows 8 and 19 gym page.** Claim row joined to the band (pen "Claim this gym", "Not right? Report it" as a link,
+  provenance beside it). Equipment grouped under its category (`lib/website/equipmentGroups.ts` `groupEquipment`:
+  Strongman, Powerlifting, then the rest by name) as plain two-column lists with one line for missing sizes. An empty
+  hosting record is one unboxed line. The claim form is one frame with a text switch between claim and report; the
+  signed-out account intro is one sentence. `lib/website/gymEquipment.ts` (the directory vocabulary) is unchanged.
+- **Row 12 landing.** Keys follow the heading on a phone (FIND A SHOW at y 792 of 844 before), FIND A SHOW is the one
+  pen key, the gym count is 28 px ink, the caps over the feature trio and the duplicate gym-directory cell are gone.
+- **Row 17 athlete page.** Leads with the competition record; bests grouped by show (`groupBestsByShow` in
+  `prBoard.ts`), show history under it; self-reported PRs are an unboxed list under their own cap; socials sit in the
+  header.
+- **Rows 15 and 16 guides.** FAQ as 48 px `<details>` rows, closed on load. One "Jump to section" / "Jump to step"
+  select on phones (`components/website/JumpSelect.tsx`), the keys from `sm` up. Step number on the heading's line.
+  "On the public side" is an indented note in the text cell. Prerequisites are three lines that each fit one line at
+  390 px. Each screenshot links to the full-size picture with a 44 px "View full-size" line and has one 1 px rule.
+
+Probe: `~/.aki/tmp/zt/shots/pc_probe.py <tag>` then `compare before after` (18 pages on staging data, 1440 and 390
+px, bright and dark on six of them). Before (main `0da6ca39`) to after: show pages with more than one "Last updated"
+10 to 0, descriptive text at display size 34 to 0, boxed one-line blocks 2 to 0, podium rows repeated above standings
+6 to 0, results pages without the stats strip 2 to 0, empty ruled cells in directories 4 to 0, per-item "not
+provided" lines on the gym page 24 to 0, category chips 24 to 0, boxed empty hosting record 2 to 0, FIND A SHOW below
+y 600 on a phone 1 to 0 and not the pen key 2 to 0, numeral above 28 px or pen 2 to 0, caps on the trio 6 to 0, PRs in
+a ruled box 2 to 0, Instagram outside the header 2 to 0, claim key below y 500 on a phone 1 to 0, Report drawn as a
+key 2 to 0, account intro over one sentence 2 to 0, FAQ answers open on load 34 to 0, jump keys on a phone 15 to 0,
+screenshots not linked 32 to 0, empty Continue with no inline lines 2 to 0, sideways scroll 0. The two guides on a
+phone went from 26,541 to 22,255 px.
+
+Three counts need reading with care:
+- **"Not provided" on show pages, 216 to 26.** Not zero by design. The 26 are the consolidated lines (two or three a
+  page: events and weights, venue block, registration block). Missing data is still said, once per block.
+- **Weight cells with a second line, 32 to 12.** The baseline counted every second line. The 12 left are the pound
+  figure under the kilogram figure on the metric show, which is kept on purpose. The probe gained a second measure
+  after the baseline (`weightRepeat`: a second line that repeats the first by the 75 percent rule), which reads 0; the
+  baseline run has no such figure, so "32 to 0" in the compare output mixes the two measures.
+- **FAQ answers open.** The baseline selector counted an answer inside a closed `<details>` as visible, so the first
+  after-run read 34. The probe now counts `details[open]` (plus any visible `dd`); the screenshots show the rows
+  closed.
+
+Browser checks beyond the probe: `shots/pc_rev.py` joins two staging meets as pit crew (the join code alone, no
+write) and reads the title block: the final dry-run meet reads "REV N FINAL", the upcoming one "REV A PROVISIONAL".
+`shots/pc_s25.py` at 390 x 844, 375 x 667 and 1440 x 900: after an empty Continue the first invalid field has focus,
+sits on screen clear of the sticky header, carries `aria-invalid` and `aria-describedby`; fixing a field clears its
+line; a minor with no guardian gets both guardian lines; a valid form reaches step 2, with nothing submitted.
+
+Known:
+- Show rows and chips on server-rendered pages (gym page, athlete page, the landing page's list) work the day out at
+  render, so a quiet cached page can hold yesterday's word until it revalidates. The show and register pages use the
+  browser's day.
+- The list query does not load rosters, so a full show reads "Registration open" in lists and "Full" on its own page.
+- A scorer phone that is not linked to a published meet always reads "Provisional".
+- A show stored as upcoming whose date has passed reads "Date passed · No results posted" even when scores exist
+  (staging: `astra-rehearsal-20261017`, five results). The promoter marking it completed is what turns results on;
+  that rule is unchanged.
+- Waitlist position still needs a server field (group A follow-up).
+- The first-show prerequisites lost detail to fit three lines: "it follows you from laptop to phone and only you can
+  change it", why a laptop, and that volunteers need no account. All three are still said on How It Works (Promoters
+  step 1 and step 2, and the Volunteers & Judges intro); step 9 of the guide covers the join code itself.
+
+Verification on the local build: tsc clean, 943 tests (`test/groupC.test.mjs` holds the helpers and the source
+guards; `test/controller.test.mjs` gained the results-status case), `next build --webpack` exit 0. Group A probe
+rerun (`pa_probe.py afterC`): all six counts 0. Group B probe rerun (`pb_probe.py afterC`): all 17 counts 0.
+`mobile_width.py` on 19 routes (the changed public pages, `/register`, `/join`, `/scorer`, `/demo`): pass. Contact
+sheet: `Downloads/zt_ui_groupC/contact_sheet.html` (`shots/contact_sheet_gc.py`).

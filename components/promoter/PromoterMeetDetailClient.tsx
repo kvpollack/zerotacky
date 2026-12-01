@@ -38,7 +38,7 @@ import {
   updateStation as mbUpdateStation,
   validateMeet,
 } from '@/lib/meetBuilder';
-import { describeShowLifecycle } from '@/lib/website/filters';
+import { meetStatus } from '@/lib/website/meetStatus';
 import type {
   AthleteAccountLink,
   ResultClaim,
@@ -47,8 +47,7 @@ import type {
   PromoterUser,
   RegistrationRequest,
 } from '@/lib/promoter/contract';
-import { isMeetStateDirty, isRegistrationOpen } from '@/lib/promoter/rules';
-import { registrationShort } from '@/lib/website/sheetFormat';
+import { isMeetStateDirty } from '@/lib/promoter/rules';
 import { useUnsavedGuard } from '@/lib/promoter/unsavedGuard';
 import { isLiveBackend, usePromoterApi } from '@/lib/promoter/usePromoterApi';
 import { getSupabase } from '@/lib/auth/supabaseBrowser';
@@ -599,11 +598,16 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
     closeFormSignal,
     sectionNumbers: { athletes: 7 },
   };
-  const life = describeShowLifecycle(
-    summary.listing.competitionStatus,
-    summary.listing.registrationStatus,
-    summary.listing.resultsStatus
-  );
+  // UI group C (12/1, S13): the one status function, the same words as the dashboard row and the public pages.
+  const status = meetStatus({
+    date: summary.date,
+    competitionStatus: summary.listing.competitionStatus,
+    registrationStatus: summary.listing.registrationStatus,
+    resultsStatus: summary.listing.resultsStatus,
+    registrationDeadline: summary.listing.registrationDeadline,
+    athleteCap: summary.listing.athleteCap,
+    rosterCount: summary.athleteCount,
+  });
   const pendingRegCount = registrations.filter((r) => r.status === 'pending').length;
 
   const tabs: Array<{ id: SectionId; number: number; label: string; badge?: string | number }> = [
@@ -650,7 +654,7 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {/* UI group A (11/27, S12): the form link shows only while the form takes entries, as on the dashboard */}
-          {isRegistrationOpen(summary.listing.registrationStatus) && (
+          {status.takesEntries && (
             <Link
               href={`/register/${summary.slug}`}
               className="px-3 py-1.5 rounded-xl bg-zt-inset border border-zt-border-strong text-zt-text-2 hover:text-zt-text font-extrabold uppercase"
@@ -665,7 +669,7 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded bg-zt-primary/20 text-zt-primary-2 border border-zt-primary/40">
-              {life.competitionLabel}
+              {status.competition}
             </span>
             <span
               className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded inline-flex items-center gap-1 border ${
@@ -686,13 +690,13 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
                 </>
               )}
             </span>
-            {registrationShort(summary.listing.registrationStatus) !== null && (
+            {status.registrationPhrase !== null && (
               <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-zt-inset border border-zt-border text-zt-text-2">
-                {life.registrationLabel}
+                {status.registrationPhrase}
               </span>
             )}
             <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-zt-inset border border-zt-border text-zt-muted">
-              {life.resultsLabel} ({workingState.results.length} locked/recorded scores — read-only here)
+              {status.results} ({workingState.results.length} locked/recorded scores — read-only here)
             </span>
           </div>
 

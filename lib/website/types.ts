@@ -93,6 +93,7 @@ export interface PublicShowSummary {
   competitionStatus: ShowCompetitionStatus;
   registrationStatus: ShowRegistrationStatus;
   resultsStatus: ResultsFinalizationStatus;
+  registrationDeadline?: string;   // YYYY-MM-DD; the list rows need it so "open" past its deadline reads closed (group C, S13)
   isDemoFixture: boolean;
   liveScoreboardPath?: string; // e.g. `/m/${slug}` when published
   lastUpdatedIso?: string;
@@ -235,6 +236,8 @@ export interface ShowFilterQuery {
   implementTag?: string | 'ALL';
   federation?: string | 'ALL';
   divisionQuery?: string;
+  /** UTC day for the status function (the Upcoming filter leaves out a show whose date has passed); default today. */
+  today?: string;
 }
 
 export interface GymFilterQuery {

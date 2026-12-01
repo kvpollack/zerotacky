@@ -4,6 +4,7 @@ import WebsiteShell from '@/components/website/WebsiteShell';
 import ShowDetailClient from '@/components/website/ShowDetailClient';
 import { Key } from '@/components/website/sheet';
 import { getPublicShowBySlug } from '@/lib/website/data';
+import { utcToday } from '@/lib/website/meetStatus';
 
 // Same freshness rule as /shows: at most a minute behind a promoter's listing save.
 export const revalidate = 60;
@@ -67,7 +68,7 @@ export default async function ShowDetailPage({ params }: ShowDetailPageProps) {
   return (
     <WebsiteShell activeNav="shows" brand={show.theme ?? null} sheet={`Show · ${show.slug}`}>
       {!show.isDemoFixture && <JsonLd data={showEventJsonLd(show)} />}
-      <ShowDetailClient show={show} divisionResults={divisionResults} />
+      <ShowDetailClient show={show} divisionResults={divisionResults} today={utcToday()} />
     </WebsiteShell>
   );
 }

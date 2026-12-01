@@ -255,9 +255,9 @@ export default function AccountClient() {
         <div className="flex flex-col gap-2">
           <Cap as="span">Account · sign in</Cap>
           <h1 className={H1}>Your ZeroTacky account</h1>
+          {/* UI group C (12/1, merged audit row 19): one sentence; the form is the page. */}
           <p className={`text-[15px] leading-relaxed text-ink`}>
-            One account covers everything you do in strongman, whether you compete, run shows or list a gym. If you
-            promote, the meets you publish belong to this account and follow you from phone to phone.
+            One account covers everything you do in strongman: competing, running shows and listing a gym.
           </p>
         </div>
         {linkError && <Notice text={linkError} tone="warn" />}
