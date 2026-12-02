@@ -10,7 +10,7 @@ import InviteLinks from '@/components/website/InviteLinks';
 import { KeyReason } from '@/components/website/sheet';
 
 const INPUT = 'w-full bg-zt-inset border border-zt-border-strong rounded-xl px-3 py-2 text-sm font-bold text-zt-text';
-const KEY = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-black text-[11px] uppercase disabled:opacity-50 disabled:cursor-not-allowed';
+const KEY = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-black text-[11px] uppercase';
 const KEY_PRIMARY = `${KEY} bg-zt-primary border-zt-primary text-zt-on-primary`;
 const KEY_QUIET = `${KEY} bg-zt-inset border-zt-border-strong text-zt-text`;
 const NOTE = 'text-xs leading-snug text-zt-muted';
@@ -50,7 +50,7 @@ export default function TransferSection({ sb, meetId }: { sb: SupabaseClient | n
   return (
     <section aria-labelledby="transfer-heading" className="rounded-2xl border border-zt-border bg-zt-surface p-4 sm:p-5 flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="transfer-heading" className="text-sm font-black uppercase tracking-wide text-zt-text">Ownership</h3>
+        <h3 id="transfer-heading" className="zt-sub-head">Ownership</h3>
         <span className={NOTE}>Owner: {partyLabel(state.owner)}</span>
       </div>
       {!state.isOwner && (

@@ -111,7 +111,7 @@ export default function SubmitExternalShowClient() {
           </div>
           {error && <div role="alert" className="text-[13px] font-bold text-ink">{error}</div>}
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={busy} className={keyClass('ink', 'disabled:opacity-50 disabled:cursor-not-allowed')}>{busy ? 'Sending…' : 'Submit for review'}</button>
+            <button type="submit" disabled={busy} className={keyClass('ink', 'disabled:cursor-not-allowed')}>{busy ? 'Sending…' : 'Submit for review'}</button>
             <Link href="/shows" className={textLink}>Cancel</Link>
           </div>
         </form>

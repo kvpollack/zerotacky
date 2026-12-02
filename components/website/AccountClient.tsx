@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Cap, KeyReason, keyClass, textLink } from '@/components/website/sheet';
+import SaveBar from '@/components/website/SaveBar';
+import { savedAtLabel } from '@/lib/website/saveBar';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth/useAuth';
 import SignInForm, { takeReturnTo } from '@/components/auth/SignInForm';
@@ -85,11 +87,11 @@ function PasswordPanel({ recovery, busy, onSubmit, onDismiss }: {
         </div>
         {localErr && <Notice text={localErr} tone="warn" />}
         <div className="flex flex-wrap items-center gap-4">
-          <button type="submit" disabled={busy} className={keyClass('pen', 'disabled:opacity-40')}>
+          <button type="submit" disabled={busy} className={keyClass('pen')}>
             {recovery ? 'Save new password' : 'Update password'}
           </button>
           {onDismiss && (
-            <button type="button" disabled={busy} onClick={onDismiss} className={`text-[13px] ${textLink} disabled:opacity-40`}>{recovery ? 'Keep my current password' : 'Cancel'}</button>
+            <button type="button" disabled={busy} onClick={onDismiss} className={`text-[13px] ${textLink}`}>{recovery ? 'Keep my current password' : 'Cancel'}</button>
           )}
         </div>
       </form>
@@ -155,6 +157,8 @@ export default function AccountClient() {
   const [gymOwner, setGymOwner] = useState(false);
   const [about, setAbout] = useState<AboutDraft | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileSavedAt, setProfileSavedAt] = useState<Date | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   // Public profile (020): username saves on its own (RPC), the visibility switch saves right away too.
   const [draftUsername, setDraftUsername] = useState('');
@@ -274,6 +278,12 @@ export default function AccountClient() {
   const aboutDirty = p && about ? aboutKey(about) !== aboutKey(aboutFromProfile(p)) : false;
   const dirty = p ? draftName !== p.display_name || athlete !== p.is_athlete || promoter !== p.is_promoter || gymOwner !== p.is_gym_owner || aboutDirty : false;
   const avatarSrc = p?.avatar_path ? auth.avatarUrl(p.avatar_path) : '';
+  // Group D (S8): Discard in the save bar puts every draft back to what is stored.
+  const resetProfile = () => {
+    if (!p) return;
+    setDraftName(p.display_name); setAthlete(p.is_athlete); setPromoter(p.is_promoter); setGymOwner(p.is_gym_owner);
+    setAbout(aboutFromProfile(p)); setNotice(null);
+  };
   const roleRows: Array<{ id: string; label: string; hint: string; value: boolean; set: (v: boolean) => void }> = [
     { id: 'athlete', label: 'Athlete', hint: 'Register for shows and keep your competition history in one place.', value: athlete, set: setAthlete },
     { id: 'promoter', label: 'Promoter', hint: 'Publish and run meets from the scorer and the My Meets page. A meet you publish belongs to this account, so only you can change it and it is still there if you switch phones.', value: promoter, set: setPromoter },
@@ -308,11 +318,11 @@ export default function AccountClient() {
           </div>
           <div className="flex flex-wrap gap-2">
             {!auth.recovery && (
-              <button type="button" disabled={busy} aria-pressed={showPassword} onClick={() => { setShowPassword((v) => !v); setNotice(null); }} className={keyClass(showPassword ? 'ink' : 'line', 'disabled:opacity-40')}>
+              <button type="button" disabled={busy} aria-pressed={showPassword} onClick={() => { setShowPassword((v) => !v); setNotice(null); }} className={keyClass(showPassword ? 'ink' : 'line')}>
                 {showPassword ? 'Close' : 'Change password'}
               </button>
             )}
-            <button type="button" disabled={busy} onClick={() => run(async () => { await auth.signOut(); })} className={keyClass('line', 'disabled:opacity-40')}>
+            <button type="button" disabled={busy} onClick={() => run(async () => { await auth.signOut(); })} className={keyClass('line')}>
               Sign out
             </button>
           </div>
@@ -334,10 +344,10 @@ export default function AccountClient() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              setSavingProfile(true);
               void run(async () => {
                 await auth.updateProfile({ display_name: draftName, is_athlete: athlete, is_promoter: promoter, is_gym_owner: gymOwner, ...(about ?? {}) });
-                return 'Profile saved';
-              });
+              }).then((ok) => { if (ok) setProfileSavedAt(new Date()); }).finally(() => setSavingProfile(false));
             }}
             className="flex flex-col gap-4"
           >
@@ -355,11 +365,11 @@ export default function AccountClient() {
                   </div>
                   <div className="flex flex-col items-start gap-1.5">
                     <input ref={fileRef} id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={avatarBusy || busy} onChange={(e) => void onPickAvatar(e.target.files?.[0])} />
-                    <label htmlFor="profile-photo" className={keyClass('line', `cursor-pointer ${avatarBusy || busy ? 'opacity-40 pointer-events-none' : ''}`)}>
+                    <label htmlFor="profile-photo" className={keyClass('line', `cursor-pointer ${avatarBusy || busy ? 'zt-key-off pointer-events-none' : ''}`)}>
                       {avatarBusy ? 'Uploading…' : avatarSrc ? 'Change photo' : 'Add photo'}
                     </label>
                     {avatarSrc && (
-                      <button type="button" disabled={avatarBusy || busy} className={`text-[13px] ${textLink} disabled:opacity-40`} onClick={() => run(async () => { await auth.clearAvatar(); return 'Photo removed'; })}>
+                      <button type="button" disabled={avatarBusy || busy} className={`text-[13px] ${textLink}`} onClick={() => run(async () => { await auth.clearAvatar(); return 'Photo removed'; })}>
                         Remove
                       </button>
                     )}
@@ -480,13 +490,22 @@ export default function AccountClient() {
               </fieldset>
             )}
 
-            {notice && <Notice {...notice} />}
-            <div className="flex flex-col items-start gap-1.5">
-              <button type="submit" disabled={busy || avatarBusy || !dirty} aria-describedby={dirty ? undefined : 'save-profile-why'} className={keyClass('pen', 'disabled:opacity-40')}>
-                Save profile
-              </button>
-              <KeyReason id="save-profile-why">{!dirty && !busy && !avatarBusy ? 'No changes to save' : null}</KeyReason>
-            </div>
+            {notice && !(dirty && notice.tone === 'warn') && <Notice {...notice} />}
+            {/* Group D (S8): the save bar. It rides the bottom of the window while a field is unsaved, so Save is in
+                reach from the display name at the top, and stays there with the saved time after a save. A failed save
+                prints in the bar. */}
+            <SaveBar
+              dirty={dirty}
+              busy={savingProfile}
+              disabled={busy || avatarBusy}
+              label="Unsaved: Profile"
+              savedLabel={savedAtLabel(profileSavedAt)}
+              error={dirty && notice?.tone === 'warn' ? notice.text : null}
+              onDiscard={resetProfile}
+              saveLabel="Save profile"
+              reasonId="save-profile-why"
+              ariaLabel="Save profile"
+            />
           </form>
         )}
       </section>
@@ -539,7 +558,7 @@ export default function AccountClient() {
               <div className={NOTE}>3 to 30 characters, lowercase letters, numbers and underscores. If you change it, the old one is held for 30 days so nobody else can grab it right away. Promoters use it to link your results to this page (Show History).</div>
             </div>
             <div className={`${CELL} justify-end`}>
-              <button type="submit" disabled={usernameBusy || normalizeUsername(draftUsername) === (p.username ?? '')} aria-describedby={normalizeUsername(draftUsername) === (p.username ?? '') ? 'username-why' : undefined} className={keyClass('line', 'disabled:opacity-40')}>
+              <button type="submit" disabled={usernameBusy || normalizeUsername(draftUsername) === (p.username ?? '')} aria-describedby={normalizeUsername(draftUsername) === (p.username ?? '') ? 'username-why' : undefined} className={keyClass('line')}>
                 {usernameBusy ? 'Saving…' : p.username ? 'Change username' : 'Set username'}
               </button>
               <KeyReason id="username-why">{!usernameBusy && normalizeUsername(draftUsername) === (p.username ?? '') ? (p.username ? 'Type a different username to change it' : 'Type a username to set it') : null}</KeyReason>

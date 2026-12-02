@@ -2015,3 +2015,93 @@ guards; `test/controller.test.mjs` gained the results-status case), `next build 
 rerun (`pa_probe.py afterC`): all six counts 0. Group B probe rerun (`pb_probe.py afterC`): all 17 counts 0.
 `mobile_width.py` on 19 routes (the changed public pages, `/register`, `/join`, `/scorer`, `/demo`): pass. Contact
 sheet: `Downloads/zt_ui_groupC/contact_sheet.html` (`shots/contact_sheet_gc.py`).
+
+## UI group D: signed-in forms, one field, one disabled key, one save bar (12/2, no migration)
+
+Fourth group of the part 2 build order (`audits/ui-audit-merged-part2-2026-11-27.md` section 5 D): S1, S5, S7, S8,
+S10, S14, S16. The meet editor, Account, My Gym and the other signed-in forms. The scorer and judge pad are not
+changed: `shots/sc_pix.py` compares 44 scorer screens (every tab and every Setup section, 390 and 1280 px, bright and
+dark) pixel for pixel against main, and they are identical.
+
+- **S1 one field grammar.** On the website a labelled field is an 11 px caps label (12 px from 1024 px) over a framed
+  44 px control at 16 px. The meet editor's Setup tabs reuse the scorer's form parts (`components/scorer/parts.tsx`),
+  which now carry hooks that mean nothing off the website: `.zt-field` on the cell, `.zt-field-label` on the label,
+  `.zt-cell-input` on the control, `.zt-field-note` on the note; the legacy event form's inputs carry `.zt-web-field`.
+  The scorer's control keeps its `!` utilities exactly as on main, and an important utility beats any unlayered rule,
+  so the website's frame is an important declaration in `@layer base` (an earlier layer wins among important
+  declarations). A first attempt replaced the `!` utilities with a plain class; that shrank the text in the scorer's
+  division and roster cells (12 of 44 screens differed) and was reverted. Listing, Broadcast, My Gym and the paint
+  picker use the same label class. A control in a ruled list row (roster, divisions, desk) has no visible label and
+  stays a cell (84 on the probe pages, unchanged). The three read-only link fields on Meet Day are now plain text
+  beside their Copy keys.
+- **S5 one disabled key.** One rule under `[data-zt-web]` gives every key that is off the scorer's hatch at full
+  strength, muted text, no pen or ink fill. Tabs, the chosen key of a group and text links are left out; a key that
+  is not a cell of a ruled block gets an outline in place of its edge. The per-site `disabled:opacity-*` classes are
+  removed from 22 website files (a source guard in `test/groupD.test.mjs` keeps them out); the scorer and judge pad
+  keep theirs.
+- **S16 a locked choice.** A locked group (Units once a result exists, Division format on a published meet) keeps the
+  chosen key in ink at full strength with a lock, and hatches the other keys; the fieldset no longer dims the group.
+  `KeyGroup` takes `locked`; the lock is `.zt-web-only`, so the scorer does not draw it. Row delete marks were already
+  one colour (the audit's red and blue alternation did not reproduce on staging).
+- **S14 one header line, one heading tier.** The meet header is one frame: a status line in plain text (the status
+  word first, in bold), the name, one meta line that ends with the ID, and one pen key (the registration page while
+  the show takes entries, otherwise the show page when it is listed). The five boxed chips are gone. Every tab opens
+  with its number and title as an `h2` in one tier (`.zt-tab-head`, 20 px bold ink, no caps, no pen, no icon); blocks
+  inside a tab are one step down (`.zt-sub-head`, 16 px). Meet Day gained its own "8. Meet Day" heading; the block
+  that had the number is now "Codes & Screen Links".
+- **S7 one save bar in the meet editor.** `components/website/SaveBar.tsx`: 48 px, pinned to the bottom of the
+  window, the unsaved tabs named on the left ("Unsaved: Meet, Listing"), Discard and Save on the right, a failed save
+  printed in the bar in red, and the time of the last save when nothing is unsaved (`savedAtLabel` in
+  `lib/website/saveBar.ts`). A dirty tab shows a square mark (`data-dirty-dot`). One Save writes the builder tabs,
+  then Listing, then Staff, and stops at the first failure ("Listing not saved: ..."), so nothing is written against
+  a revision that moved; each write hands the next the fresh `updatedAt`. Listing and Staff no longer have their own
+  Save keys; they hand the bar a `SaveHandle` (save, reset). `dirtyBuilderTabs` says which builder tabs differ:
+  stations and their event order live on the meet and a division's station is its `flight`, so both count for
+  Stations. The old bar was 124 px on a desktop and 152 px on a phone and could not save the Listing tab. The
+  first-show guide now says "Save in the bar at the bottom" in three places.
+- **S8 the same bar on Account and My Gym.** The Save row at the foot of each form is the bar. It rides the bottom of
+  the window while a field is unsaved and after a save made on this visit (the saved time is the confirmation), and
+  sits at the end of an untouched form. Both gained Discard. My Gym's "could not place the address" warning prints in
+  the bar after the save.
+- **S10 the colour refusal, once, with a fix.** `paintVerdict` in `lib/theme/promoter.ts` gives the picker one red
+  line beside the colour field ("Too close to the no-lift red ...") and `nearestSafeAccent` gives its key a colour
+  that passes in daylight and on the dark board: same lightness and strength, the hue turned one degree at a time,
+  both ways; a colour too dark or too grey for the hue to move is brought into range first. Tested over a 9 x 9 x 9
+  grid: every refused colour gets a fix that passes. The two previews carry only the mode name (plus "ink" when the
+  slots fall back). The hex fields are framed.
+
+Probe: `~/.aki/tmp/zt/shots/pd_probe.py <tag>` then `compare before after` (the meet editor's eight tabs, Account, My
+Gym, Add Gym, the admin queues, the dashboard, import, register; 1440 and 390 px; six dirty states typed and never
+saved). Before (main `297e20ad`) to after: labelled fields without a frame 18 to 0, field labels under 11 px 14 to 0
+and not in caps 34 to 0, field grammars on the signed-in forms 5 to 1, read-only values drawn as framed inputs 12 to
+0, disabled keys without the hatch 79 to 0 (dimmed 61 to 0, still pen-filled 41 to 0), boxed chips in the header 5
+to 0, tab heading tiers 2 to 1, tab titles that were not headings 10 to 0, locked chosen keys not ink 2 to 0 and
+without a lock 2 to 0, colour notes repeated 4 to 0, pages with a colour note and no fix key 2 to 0, Save keys
+outside the bar 2 to 0, bar over 64 px 4 to 0, Listing dirty with no Save in the bar 4 to 0, dirty tab with no mark
+6 to 0, Account and My Gym dirty with no live Save in view 4 to 0, sideways scroll 0.
+
+Two probe measures changed after the first baseline, both before any code edit except the second:
+- The probe was corrected and the baseline recaptured before the first edit (317 left at that baseline).
+- After the first after-run the disabled-key count stopped counting a locked chosen key, which S16 wants in ink
+  rather than hatched. That moves the baseline row from 81 to 79.
+
+Browser check beyond the probe: `shots/pd_save.py` on staging types into the Meet tab and the Listing tab, saves
+once from the bar, reloads and reads both values back, discards a draft, then removes the edits and saves again;
+the same round trip on Account and My Gym, where the bar stays in view with the saved time. 16 of 16 pass and every
+value is restored (the staging meet's last-saved time moved to today).
+
+Known:
+- Seven of the thirteen colour presets are refused by the no-lift-red rule for red-green colour-blind eyes (every
+  gold, orange and yellow, Gym Chalk and Warm Pavement) and draw the slots in ink. That was true before this group;
+  the one-line warning makes it visible. For a gold or orange the nearest passing hue is a pink, which is what the
+  fix key offers. The presets or the rule need a decision.
+- The event form's own "Save Event" key stays: it commits the form into the working copy, and the bar says so while
+  the form is open.
+- The saved time on a meet is the server's `updatedAt`, so a desk write (check-in, weigh-in) moves it too.
+- On a 390 px phone the Account bar's left line wraps to two lines beside three keys.
+
+Verification on the local build: tsc clean, 965 tests (`test/groupD.test.mjs` holds the helpers and the source
+guards; `test/groupA.test.mjs` accepts the bar's own reason line for a Save key that is off), `next build --webpack`
+exit 0. Group A probe rerun (`pa_probe.py afterD`): all six counts 0. Group B (`pb_probe.py afterD`) and group C
+(`pc_probe.py afterD`) reruns: ALL PASS. `mobile_width.py` on 19 routes: pass. Contact sheet:
+`Downloads/zt_ui_groupD/contact_sheet.html`.

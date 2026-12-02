@@ -99,7 +99,7 @@ export default function AthleteMeetsSection() {
                             type="button"
                             disabled={busySlug === r.slug}
                             onClick={() => unfollow(r.slug)}
-                            className={`${textLink} disabled:opacity-50`}
+                            className={`${textLink}`}
                           >
                             Unfollow
                           </button>

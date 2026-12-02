@@ -64,7 +64,7 @@ function ConfirmLine({ children, text }: { children: React.ReactNode; text: Reac
 }
 /** A small square icon key for list rows. */
 function IconKey({ className = '', red, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { red?: boolean }) {
-  return <button type="button" {...rest} className={`min-h-[36px] w-full flex items-center justify-center text-[13px] font-bold disabled:text-ink-muted/40 ${red ? '!bg-redpen text-sheet' : 'text-ink-muted'} ${className}`} />;
+  return <button type="button" {...rest} className={`zt-cell-key min-h-[36px] w-full flex items-center justify-center text-[13px] font-bold disabled:text-ink-muted/40 ${red ? '!bg-redpen text-sheet' : 'text-ink-muted'} ${className}`} />;
 }
 const X = () => <span aria-hidden="true">&#x2715;</span>;
 const Form = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => <div className={`zt-block grid-cols-2 ${className}`}>{children}</div>;
@@ -129,6 +129,9 @@ export type MeetSetupSheetProps = {
 };
 
 const stepNo = (p: MeetSetupSheetProps, id: SetupSectionId) => p.sectionNumbers?.[id] ?? SETUP_SECTIONS.find((s) => s.id === id)!.n;
+// UI group D (12/2, S14): in the website's meet editor the numbered title of a tab is a real heading, one tier for all
+// eight tabs. The scorer keeps the 12 px row.
+const headAs = (p: MeetSetupSheetProps): 'h2' | undefined => (p.host === 'promoter' ? 'h2' : undefined);
 
 // The five build sections, for the promoter editor (host='promoter'). The scorer keeps rendering them through the default export.
 export { MeetDetails as SheetMeetDetails, Divisions as SheetDivisions, Events as SheetEvents, Stations as SheetStations, Athletes as SheetAthletes };
@@ -215,7 +218,7 @@ function MeetDetails(props: MeetSetupSheetProps) {
 
   return (
     <>
-      <Sec right={isDemo ? 'This is a demo meet' : 'This is a real meet'}>{stepNo(props, 'meet')}. Meet Details &amp; Rules</Sec>
+      <Sec as={headAs(props)} right={isDemo ? 'This is a demo meet' : 'This is a real meet'}>{stepNo(props, 'meet')}. Meet Details &amp; Rules</Sec>
       <Form>
         <Field label="Meet Name" wide>
           <TextInput type="text" value={meet.name} onChange={(e) => handleNameChange(e.target.value)} placeholder="e.g. Keystone Open 2026" />
@@ -258,10 +261,11 @@ function MeetDetails(props: MeetSetupSheetProps) {
           <NumInput min={0} step={0.5} value={meet.collarWeightPerPair} onChange={(v) => updateMeetConfig({ collarWeightPerPair: Number(v) || 0 })} />
         </Field>
         <div className="col-span-full px-2 py-1.5">
-          <span className={`block text-[9px] mb-1 ${CAP}`}>Units</span>
+          <span className={`zt-field-label block text-[9px] mb-1 ${CAP}`}>Units</span>
           <fieldset disabled={unitsLocked} className="min-w-0 disabled:opacity-60">
             <KeyGroup
               ariaLabel="Units"
+              locked={unitsLocked}
               describedBy={unitsLocked ? 'units-locked-why' : undefined}
               options={UNITS_KEY_OPTIONS}
               value={units}
@@ -304,9 +308,9 @@ function MeetDetails(props: MeetSetupSheetProps) {
           ))}
         </div>
         <div className="col-span-full px-2 py-1.5">
-          <span className={`block text-[9px] mb-1 ${CAP}`}>Division format</span>
+          <span className={`zt-field-label block text-[9px] mb-1 ${CAP}`}>Division format</span>
           <fieldset disabled={props.serverConfig} className="min-w-0 disabled:opacity-60">
-            <KeyGroup ariaLabel="Division format" options={DIVISION_FORMAT_OPTIONS} value={meet.divisionFormat ?? null} onChange={(v) => updateMeetConfig({ divisionFormat: v })} />
+            <KeyGroup ariaLabel="Division format" locked={Boolean(props.serverConfig)} options={DIVISION_FORMAT_OPTIONS} value={meet.divisionFormat ?? null} onChange={(v) => updateMeetConfig({ divisionFormat: v })} />
           </fieldset>
           {props.serverConfig && <Note className="text-ink">{SERVER_CONFIG_NOTE}</Note>}
           {!meet.divisionFormat && <Note className="text-ink">Not set yet. Until you pick one, the public show page guesses from the division names.</Note>}
@@ -315,7 +319,7 @@ function MeetDetails(props: MeetSetupSheetProps) {
           ))}
         </div>
         <div className="col-span-full px-2 py-1.5">
-          <span className={`block text-[9px] mb-1 ${CAP}`}>Athlete run order</span>
+          <span className={`zt-field-label block text-[9px] mb-1 ${CAP}`}>Athlete run order</span>
           <KeyGroup ariaLabel="Athlete run order" options={RUN_ORDER_OPTIONS} value={meet.runOrderMethod} onChange={(v) => updateMeetConfig({ runOrderMethod: v as Meet['runOrderMethod'] })} />
           <Note>The first event on a station runs by lot number. The reverse methods take over once an earlier event on that station has results.</Note>
           {RUN_ORDER_OPTIONS.map(({ value, label, explain }: { value: string; label: string; explain: string }) => (
@@ -323,7 +327,7 @@ function MeetDetails(props: MeetSetupSheetProps) {
           ))}
         </div>
         <div className="col-span-full px-2 py-1.5">
-          <span className={`block text-[9px] mb-1 ${CAP}`}>Overall Podium Tiebreaker</span>
+          <span className={`zt-field-label block text-[9px] mb-1 ${CAP}`}>Overall Podium Tiebreaker</span>
           <KeyGroup ariaLabel="Overall Podium Tiebreaker" options={TIEBREAK_OPTIONS} value={meet.tiebreakerRule} onChange={(v) => updateMeetConfig({ tiebreakerRule: v as Meet['tiebreakerRule'] })} />
           <Note>Used only when two athletes finish on the same total points.</Note>
           {TIEBREAK_OPTIONS.map(({ value, label, explain }: { value: string; label: string; explain: string }) => (
@@ -331,7 +335,7 @@ function MeetDetails(props: MeetSetupSheetProps) {
           ))}
         </div>
         <div className="col-span-full px-2 py-1.5">
-          <span className={`block text-[9px] mb-1 ${CAP}`}>Available Gym Plates (Tap to Enable/Disable)</span>
+          <span className={`zt-field-label block text-[9px] mb-1 ${CAP}`}>Available Gym Plates (Tap to Enable/Disable)</span>
           <div role="group" aria-label="Available Gym Plates" className="zt-block grid-cols-5">
             {DEFAULT_PLATES[units].map((plate) => {
               const active = meet.availablePlates.includes(plate);
@@ -432,7 +436,7 @@ function Divisions(props: MeetSetupSheetProps) {
 
   return (
     <>
-      <Sec right={`Stations are assigned in step ${stepNo(props, 'stations')}`}>{stepNo(props, 'divisions')}. Divisions ({sortedDivisions.length})</Sec>
+      <Sec as={headAs(props)} right={`Stations are assigned in step ${stepNo(props, 'stations')}`}>{stepNo(props, 'divisions')}. Divisions ({sortedDivisions.length})</Sec>
       {weightClasses && <Note className="!mt-0">Standard weight classes: the cap is the heaviest bodyweight allowed, in kg (20 to 300). Leave it blank for an open or unlimited class.</Note>}
       {props.serverConfig && <Note className="!mt-0 text-ink">{SERVER_CONFIG_NOTE}</Note>}
       {sortedDivisions.some((d) => (d.teamSize ?? 1) > 1) && <Note className="!mt-0">Team divisions: each teammate registers and pays on their own, then they form the team (start one, join by code, or get matched). The team scores as one athlete.</Note>}
@@ -558,7 +562,7 @@ function Events(props: MeetSetupSheetProps) {
 
   return (
     <>
-      <Sec>{stepNo(props, 'events')}. Events ({sortedEvents.length})</Sec>
+      <Sec as={headAs(props)}>{stepNo(props, 'events')}. Events ({sortedEvents.length})</Sec>
       <Key variant={editingId === 'NEW' ? 'ink' : 'pen'} onClick={() => setEditingId(editingId === 'NEW' ? null : 'NEW')}>+ Add Event</Key>
       {editingId === 'NEW' && (
         <div className="border-2 border-rule p-2">
@@ -641,7 +645,7 @@ function Stations(props: MeetSetupSheetProps) {
 
   return (
     <>
-      <Sec right="Min 1 station">{stepNo(props, 'stations')}. Stations &amp; Floor Plan ({stations.length})</Sec>
+      <Sec as={headAs(props)} right="Min 1 station">{stepNo(props, 'stations')}. Stations &amp; Floor Plan ({stations.length})</Sec>
       <Note className="!mt-0">
         A station is one set of implements running its own order. Divisions on the same station run back to back; two
         stations run at the same time in different parts of the gym. Most promoters decide this after sign-ups close, and a small meet is fine on one station.
@@ -705,7 +709,7 @@ function StationEventOrder({ station, events, updateStation }: { station: Statio
     <Line cols="1fr">
       <div className="px-2 py-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className={`text-[9px] ${CAP}`}>Event order on this station{custom ? '' : ' (meet order)'}</span>
+          <span className={`zt-field-label text-[9px] ${CAP}`}>Event order on this station{custom ? '' : ' (meet order)'}</span>
           {custom && <button type="button" onClick={() => updateStation(station.id, { eventOrder: null })} className="text-[10px] font-bold uppercase text-pen">Reset to meet order</button>}
         </div>
         <ol className="mt-1 border-2 border-rule">
@@ -824,7 +828,7 @@ function Athletes(props: MeetSetupSheetProps) {
 
   return (
     <>
-      <Sec>{stepNo(props, 'athletes')}. Athletes ({athletes.length})</Sec>
+      <Sec as={headAs(props)}>{stepNo(props, 'athletes')}. Athletes ({athletes.length})</Sec>
       {sortedDivisions.length === 0 ? (
         <Empty>Add at least one division above before adding athletes.</Empty>
       ) : (
@@ -891,10 +895,10 @@ function Athletes(props: MeetSetupSheetProps) {
                   <div className="zt-block grid-cols-1" style={drag?.divId === div.id ? { touchAction: 'none' } : undefined}>
                     <Line cols={cols} className="[&>*]:!bg-ground">
                       {withHandle && <span />}
-                      <span className={`px-1.5 text-[9px] flex items-center justify-center ${CAP}`}>Lot</span>
-                      <span className={`px-1.5 text-[9px] flex items-center ${CAP}`}>Athlete</span>
-                      {multiDiv && <span className={`px-1.5 text-[9px] flex items-center justify-center ${CAP}`}>Div</span>}
-                      <span className={`px-1.5 text-[9px] flex items-center justify-center ${CAP}`}>Scr</span>
+                      <span className={`zt-field-label px-1.5 text-[9px] flex items-center justify-center ${CAP}`}>Lot</span>
+                      <span className={`zt-field-label px-1.5 text-[9px] flex items-center ${CAP}`}>Athlete</span>
+                      {multiDiv && <span className={`zt-field-label px-1.5 text-[9px] flex items-center justify-center ${CAP}`}>Div</span>}
+                      <span className={`zt-field-label px-1.5 text-[9px] flex items-center justify-center ${CAP}`}>Scr</span>
                       <span />
                     </Line>
                     {divAthletes.map((ath, rowIndex) => {
@@ -951,7 +955,7 @@ function Athletes(props: MeetSetupSheetProps) {
                             <Line cols="1fr">
                               <div className="px-2 py-1.5 grid grid-cols-[1fr_auto] gap-2 items-center">
                                 <label className="flex flex-col">
-                                  <span className={`block text-[9px] mb-0.5 ${CAP}`}>Move {ath.name} to division</span>
+                                  <span className={`zt-field-label block text-[9px] mb-0.5 ${CAP}`}>Move {ath.name} to division</span>
                                   <Select value={ath.divisionId} onChange={(e) => { moveAthlete(ath.id, e.target.value); setMoveOpenId(null); }} aria-label={`Move ${ath.name} to division`} className="!text-[13px] !text-ink">{divOptions}</Select>
                                 </label>
                                 <Key size="sm" onClick={() => setMoveOpenId(null)}>Cancel</Key>

@@ -86,7 +86,7 @@ export const FIRST_SHOW_STEPS: FirstShowStep[] = [
     where: 'Tab 2, Divisions',
     body: [
       'Add one division per weight class or experience group, named the way athletes expect to read them. Type a name and press Add; the arrows reorder them.',
-      'The order here is the order they appear everywhere else: the registration dropdown, the scoreboard and the show card. Edits sit in working memory until you press Save Changes in the banner at the bottom.',
+      'The order here is the order they appear everywhere else: the registration dropdown, the scoreboard and the show card. Edits sit in working memory until you press Save in the bar at the bottom of the page.',
     ],
     publicSide:
       'Division names show as chips on the show card in Find a Show, as the choices on the registration form and as the sections of the live scoreboard.',
@@ -98,7 +98,7 @@ export const FIRST_SHOW_STEPS: FirstShowStep[] = [
     where: 'Tab 3, Events',
     body: [
       'Add Event opens the form. Pick how it is scored (reps, max weight, time or distance, time or implements), set the time cap and lanes, then tell the loader how the implement works: load points is how many places plates go on, tare is what the empty implement weighs. Those two numbers are what make the pit crew plate maths right.',
-      'Under per-division weights, enter the target weight for each division. Add a callout title if the pit crew should see a note, for example the keg or the pin height. Save Event, then Save Changes.',
+      'Under per-division weights, enter the target weight for each division. Add a callout title if the pit crew should see a note, for example the keg or the pin height. Save Event, then Save in the bar at the bottom.',
       'Events run in the order listed. Use the arrows on the cards if the running order changes.',
     ],
     publicSide:
@@ -126,7 +126,7 @@ export const FIRST_SHOW_STEPS: FirstShowStep[] = [
     where: 'Tab 5, Listing',
     body: [
       'Tick Listed to put the meet in Find a Show. The three status dropdowns are the badges the public sees: competition status (upcoming, live, completed), registration status (open, waitlist, closed, day-of only) and results status.',
-      'Pick the host gym from the gym directory if it is listed there, which links the show page to the gym\'s page, then fill in the venue, the federation or format, the entry fee as you want it displayed, the deadline, an athlete cap and a contact. No money moves through the site; the fee line tells athletes how you want to be paid. Save Listing Settings writes it straight to the server.',
+      'Pick the host gym from the gym directory if it is listed there, which links the show page to the gym\'s page, then fill in the venue, the federation or format, the entry fee as you want it displayed, the deadline, an athlete cap and a contact. No money moves through the site; the fee line tells athletes how you want to be paid. Save, in the bar at the bottom, writes it straight to the server.',
     ],
     publicSide:
       'This tab is the public face of the show. The card in Find a Show, the show page and the top of the registration page are all built from it, and the capacity line counts every athlete on the roster against your cap, including the ones you added by hand.',

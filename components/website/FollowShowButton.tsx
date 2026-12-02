@@ -62,7 +62,7 @@ export default function FollowShowButton({ slug, isDemoFixture }: { slug: string
         disabled={busy || following === null}
         onClick={toggle}
         aria-pressed={following === true}
-        className={keyClass(following ? 'ink' : 'line', 'disabled:opacity-60')}
+        className={keyClass(following ? 'ink' : 'line', '')}
       >
         <Heart className="w-3.5 h-3.5" aria-hidden="true" fill={following ? 'currentColor' : 'none'} />
         {following === null ? 'Follow' : following ? 'Following' : 'Follow'}

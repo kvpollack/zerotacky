@@ -6,9 +6,10 @@
 // per station with the crew, the events in running order, the weights per division, the structured spec and the
 // standards the head judge sets at the rules meeting. Staff never appears on a public page.
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Printer, Plus, Trash2, Users } from 'lucide-react';
+import React, { useEffect, useImperativeHandle, useMemo, useState } from 'react';
+import { AlertTriangle, Printer, Plus, Trash2 } from 'lucide-react';
 import type { MeetListing } from '@/lib/promoter/contract';
+import type { SaveHandle } from '@/lib/website/saveBar';
 import type { Division, EventDef, MeetUnits, Station } from '@/lib/types';
 import { STAFF_LIMITS, STAFF_MAX, STAFF_ROLES, cleanStaff, staffRoleLabel, type MeetStaff, type StaffRole } from '@/lib/website/extras';
 import { briefingHtml } from '@/lib/website/briefing';
@@ -24,12 +25,14 @@ interface StaffSectionProps {
   onSaveListing: (patch: Partial<MeetListing>) => Promise<{ error: string | null }>;
   // MD-06: the parent folds this into its unsaved-work guard (dirty bar + beforeunload)
   onDirtyChange?: (dirty: boolean) => void;
+  // UI group D (12/2, S7): the meet's one save bar saves this roster through the handle
+  handle?: React.RefObject<SaveHandle | null>;
 }
 
 interface StaffRow { name: string; role: StaffRole; station: string; contact: string; note: string }
 
 const INPUT = 'w-full bg-zt-inset border border-zt-border-strong rounded-xl px-2.5 py-1.5 text-xs font-bold text-zt-text';
-const KEY = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zt-inset border border-zt-border-strong text-zt-text font-black text-[11px] uppercase disabled:opacity-50';
+const KEY = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zt-inset border border-zt-border-strong text-zt-text font-black text-[11px] uppercase';
 
 function toRows(staff: MeetStaff[] | null): StaffRow[] {
   return (staff ?? []).map((s) => ({ name: s.name, role: s.role, station: s.station ?? '', contact: s.contact ?? '', note: s.note ?? '' }));
@@ -42,12 +45,11 @@ function rowsKey(rows: StaffRow[]): string {
     .filter((r) => r.name || r.station || r.contact || r.note));
 }
 
-export default function StaffSection({ meetName, meetDate, listing, stations, divisions, events, units, onSaveListing, onDirtyChange }: StaffSectionProps) {
+export default function StaffSection({ meetName, meetDate, listing, stations, divisions, events, units, onSaveListing, onDirtyChange, handle }: StaffSectionProps) {
   const [rows, setRows] = useState<StaffRow[]>(() => toRows(listing.staff));
   const [savedKey, setSavedKey] = useState(() => rowsKey(toRows(listing.staff)));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   // A save elsewhere (or a reload) that changes the roster replaces an untouched form; a dirty form keeps its edits.
   const incomingKey = rowsKey(toRows(listing.staff));
@@ -78,22 +80,23 @@ export default function StaffSection({ meetName, meetDate, listing, stations, di
   const addRow = (role: StaffRole = 'judge') => setRows((prev) => (prev.length >= STAFF_MAX ? prev : [...prev, { name: '', role, station: '', contact: '', note: '' }]));
   const removeRow = (i: number) => setRows((prev) => prev.filter((_, j) => j !== i));
 
-  const handleSave = async () => {
+  // The meet's save bar calls this (UI group D, S7); a refusal goes back to the bar, which prints it.
+  const save = async (): Promise<{ error: string | null }> => {
     setError(null);
-    setNotice(null);
     const c = cleanStaff(rows.map((r) => ({ ...r, station: stationIdFor(r.station) })));
-    if (c.problem) { setError(c.problem); return; }
+    if (c.problem) return { error: c.problem };
     setSaving(true);
     const res = await onSaveListing({ staff: c.staff });
     setSaving(false);
-    if (res.error) { setError(res.error); return; }
+    if (res.error) return { error: res.error };
     const next = toRows(c.staff);
     setRows(next);
     setSavedKey(rowsKey(next));
-    setNotice(c.staff ? `Saved ${c.staff.length} ${c.staff.length === 1 ? 'person' : 'people'}.` : 'Saved: no staff listed.');
+    return { error: null };
   };
 
   const handleReset = () => { setRows(toRows(listing.staff)); setError(null); };
+  useImperativeHandle(handle, () => ({ save, reset: handleReset }));
 
   const openBriefing = () => {
     const c = cleanStaff(rows.map((r) => ({ ...r, station: stationIdFor(r.station) })));
@@ -114,10 +117,7 @@ export default function StaffSection({ meetName, meetDate, listing, stations, di
     <section aria-labelledby="staff-heading" className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zt-border pb-3">
         <div>
-          <h2 id="staff-heading" className="text-sm font-black uppercase tracking-wider text-zt-primary flex items-center gap-2">
-            <Users className="w-4 h-4" aria-hidden="true" />
-            <span>Staff &amp; Judges</span>
-          </h2>
+          <h2 id="staff-heading" className="zt-sub-head">Staff &amp; Judges</h2>
           <p className="text-xs text-zt-muted mt-0.5">
             Who is working the meet and where. Contacts and notes stay private to this editor. Briefing cards print one page per
             station: crew, events in running order with weights, implement and equipment rules, and the judging standards.
@@ -182,24 +182,18 @@ export default function StaffSection({ meetName, meetDate, listing, stations, di
           <AlertTriangle className="w-4 h-4 flex-shrink-0" aria-hidden="true" /><span>{error}</span>
         </div>
       )}
-      {notice && !dirty && (
-        <div role="status" className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 flex-shrink-0" aria-hidden="true" /><span>{notice}</span>
-        </div>
-      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-zt-border">
         <button type="button" onClick={openBriefing} className={KEY}>
           <Printer className="w-3.5 h-3.5" aria-hidden="true" /> Briefing cards{dirty ? ' (unsaved roster)' : ''}
         </button>
-        <div className="flex items-center gap-2.5">
-          {dirty && (
-            <button type="button" onClick={handleReset} className="px-4 py-2.5 rounded-xl text-xs font-black uppercase text-zt-muted hover:text-zt-text">Discard</button>
-          )}
-          <button type="button" onClick={handleSave} disabled={saving || !dirty} className="px-4 py-2.5 rounded-xl bg-zt-primary text-zt-on-primary font-black text-xs uppercase disabled:opacity-50">
-            {saving ? 'Saving...' : 'Save staff'}
-          </button>
-        </div>
+        {/* UI group D (12/2, S7): Save is in the bar at the bottom of the page */}
+        {dirty && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-xs font-bold text-zt-text">Unsaved roster: Save is in the bar at the bottom</span>
+            <button type="button" onClick={handleReset} disabled={saving} className={KEY}>Discard staff changes</button>
+          </div>
+        )}
       </div>
     </section>
   );

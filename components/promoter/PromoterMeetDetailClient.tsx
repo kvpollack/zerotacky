@@ -3,17 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  Lock,
-  RotateCcw,
-  Save,
-  ShieldAlert,
-} from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Lock } from 'lucide-react';
 import { SheetAthletes, SheetDivisions, SheetEvents, SheetMeetDetails, SheetStations, type MeetSetupSheetProps } from '@/components/scorer/MeetSetupSheet';
 import { DEFAULT_THEME_ID } from '@/lib/constants';
 import {
@@ -66,6 +56,9 @@ import MeetDaySection from './MeetDaySection';
 import CheckInDeskSection from './CheckInDeskSection';
 import StaffSection from './StaffSection';
 import ResultsPackSection from './ResultsPackSection';
+import SaveBar, { SAVE_BAR_KEY_LINE } from '@/components/website/SaveBar';
+import { keyClass } from '@/components/website/sheet';
+import { dirtyBuilderTabs, savedAtLabel, unsavedLabel, type SaveHandle } from '@/lib/website/saveBar';
 
 type SectionId =
   | 'meet'
@@ -94,12 +87,17 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
 
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
   const [savingState, setSavingState] = useState(false);
   // The Listing tab keeps its own draft (saved through updateListing, not saveMeetState); it reports dirtiness up
-  // so the sticky bar can mention it.
+  // and hands the bar a handle. UI group D (12/2, S7): one bar saves whichever tabs are dirty, in order.
   const [listingDirty, setListingDirty] = useState(false);
   const [staffDirty, setStaffDirty] = useState(false);   // MD-06: Staff & Judges draft on the Meet Day tab
+  const listingHandle = useRef<SaveHandle | null>(null);
+  const staffHandle = useRef<SaveHandle | null>(null);
+  // C3: every write names the revision this editor holds. A ref, because one press of Save may run three writes in a
+  // row and each must name the revision the one before it returned, not the one this render closed over.
+  const revRef = useRef<string | undefined>(undefined);
   // Astra M2: an open EventForm holds a draft that reaches workingState only through its own Save button, so the
   // global dirty bar and the registration guard treat it like unsaved work.
   const [eventFormOpen, setEventFormOpen] = useState(false);
@@ -212,6 +210,7 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
   useEffect(() => {
     if (detail?.summary.name) document.title = `${detail.summary.name} — Manage Meet | ZeroTacky`;
   }, [detail?.summary.name]);
+  useEffect(() => { revRef.current = detail?.summary.updatedAt; }, [detail]);
 
   const isDirty = useMemo(() => {
     if (!detail || !workingState) return false;
@@ -299,28 +298,21 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
     );
   };
 
-  const handleSaveMeetState = async () => {
-    if (!workingState) return;
-    setSavingState(true);
-    setSaveError(null);
-    setSaveNotice(null);
-
-    // C3: the save names the revision this editor loaded; the API refuses if someone saved in between.
-    const res = await api.saveMeetState(serverId, workingState, { expectedUpdatedAt: detail?.summary.updatedAt });
-    setSavingState(false);
-
+  // The builder tabs (Meet, Divisions, Events, Stations, Athletes). Returns the error, or null when it saved.
+  const saveBuilder = async (): Promise<string | null> => {
+    if (!workingState) return null;
+    // C3: the save names the revision this editor holds; the API refuses if someone saved in between.
+    const res = await api.saveMeetState(serverId, workingState, { expectedUpdatedAt: revRef.current });
     if (res.error || !res.data) {
-      setSaveError(res.error ?? 'Failed to save meet configuration.');
       // C2: the write landed and only the refresh failed. Reload so the editor shows the saved version instead of
       // offering a retry that the revision check would refuse.
       if (res.committed) await loadAll();
-      return;
+      return res.error ?? 'Failed to save meet configuration.';
     }
-
+    revRef.current = res.data.summary.updatedAt;
     setDetail(res.data);
     setWorkingState(JSON.parse(JSON.stringify(res.data.state)));
-    setSaveNotice('Meet configuration saved.');
-    setTimeout(() => setSaveNotice(null), 4000);
+    return null;
   };
 
   const handleDiscardChanges = () => {
@@ -330,14 +322,46 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
   };
 
   const handleSaveListing = async (patch: Partial<MeetListing>) => {
-    // C3: the Listing tab names the revision it loaded, like the builder save does.
-    const res = await api.updateListing(serverId, patch, { expectedUpdatedAt: detail?.summary.updatedAt });
+    // C3: the Listing tab and the staff roster name the revision too, like the builder save does.
+    const res = await api.updateListing(serverId, patch, { expectedUpdatedAt: revRef.current });
     if (!res.error && res.data) {
+      revRef.current = res.data.updatedAt;
       setDetail((prev) => (prev ? { ...prev, summary: res.data! } : prev));
     } else if (res.committed) {
       await loadAll();
     }
     return { error: res.error };
+  };
+
+  // UI group D (12/2, S7): the one Save. Builder first, then Listing, then Staff; it stops at the first failure and
+  // says which part did not save, so nothing after it is written against a revision that moved.
+  const handleSaveAll = async () => {
+    if (savingState) return;
+    setSavingState(true);
+    setSaveError(null);
+    setSaveNote(null);
+    let failed: string | null = null;
+    let note: string | null = null;
+    if (isDirty) failed = await saveBuilder();
+    if (!failed && listingDirty && listingHandle.current) {
+      const r = await listingHandle.current.save();
+      if (r.error) failed = `Listing not saved: ${r.error}`;
+      else note = isLiveBackend() ? 'Listed meets appear on Find a Show within a minute' : 'Preview data, this browser tab only';
+    }
+    if (!failed && staffDirty && staffHandle.current) {
+      const r = await staffHandle.current.save();
+      if (r.error) failed = `Staff not saved: ${r.error}`;
+    }
+    setSavingState(false);
+    if (failed) setSaveError(failed);
+    else setSaveNote(note);
+  };
+
+  const handleDiscardAll = () => {
+    if (isDirty) handleDiscardChanges();
+    if (listingDirty) listingHandle.current?.reset();
+    if (staffDirty) staffHandle.current?.reset();
+    setSaveError(null);
   };
 
   // Desk writes touch the roster (bodyweight, division, lot) and bump updatedAt, so reload meet + registrations after each.
@@ -629,6 +653,32 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
     { id: 'meetday', number: 8, label: 'Meet Day' },
   ];
 
+  // UI group D (12/2, S7): a mark on every tab that holds unsaved work, and the same names in the bar.
+  const builderDirty = isDirty ? dirtyBuilderTabs(detail.state, workingState) : [];
+  const dirtyTabIds = new Set<SectionId>(isDirty && builderDirty.length === 0 ? ['meet'] : builderDirty);
+  if (listingDirty) dirtyTabIds.add('listing');
+  if (staffDirty) dirtyTabIds.add('meetday');
+  if (eventFormOpen) dirtyTabIds.add('events');
+  const anyDirty = isDirty || listingDirty || staffDirty;
+  const dirtyNames = tabs.filter((t) => t.id !== 'meetday' && dirtyTabIds.has(t.id) && !(t.id === 'events' && !builderDirty.includes('events'))).map((t) => t.label);
+  if (staffDirty) dirtyNames.push('Staff');
+  // S14: the status chips are one line of text. Each word comes from meetStatus, as on the dashboard row.
+  const scoreCount = workingState.results.length;
+  const statusWords: string[] = [
+    status.competition,
+    `${summary.listing.isPublicListed ? 'Listed' : 'Unlisted'}${isLiveBackend() ? '' : ' (preview)'}`,
+    ...(status.registrationPhrase !== null ? [status.registrationPhrase] : []),
+    status.results,
+    ...(scoreCount > 0 ? [`${scoreCount} recorded score${scoreCount === 1 ? '' : 's'}, read-only here`] : []),
+    readiness.ok ? 'Ready to run' : `${readiness.problems.length} setup check${readiness.problems.length === 1 ? '' : 's'}`,
+  ];
+  // one primary action: the page the public sees right now (the entry form while it takes entries, else the show page)
+  const primary = status.takesEntries
+    ? { href: `/register/${summary.slug}`, label: 'Open registration page' }
+    : summary.listing.isPublicListed && isLiveBackend()
+      ? { href: `/shows/${summary.slug}`, label: 'Open show page' }
+      : null;
+
   const onTabKeyDown = (e: React.KeyboardEvent, index: number) => {
     let next: number | null = null;
     if (e.key === 'ArrowRight') next = (index + 1) % tabs.length;
@@ -641,8 +691,7 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
   };
 
   return (
-    <div className="space-y-5 pb-20">
-      {/* Top Breadcrumb & Meet Summary Header */}
+    <div data-meet-editor="" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/promoter"
@@ -651,58 +700,10 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           Back to My Meets
         </Link>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {/* UI group A (11/27, S12): the form link shows only while the form takes entries, as on the dashboard */}
-          {status.takesEntries && (
-            <Link
-              href={`/register/${summary.slug}`}
-              className="px-3 py-1.5 rounded-xl bg-zt-inset border border-zt-border-strong text-zt-text-2 hover:text-zt-text font-extrabold uppercase"
-            >
-              Public Registration Page
-            </Link>
-          )}
-        </div>
       </div>
 
-      <section className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded bg-zt-primary/20 text-zt-primary-2 border border-zt-primary/40">
-              {status.competition}
-            </span>
-            <span
-              className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded inline-flex items-center gap-1 border ${
-                summary.listing.isPublicListed
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                  : 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-              }`}
-            >
-              {summary.listing.isPublicListed ? (
-                <>
-                  <Eye className="w-3 h-3" aria-hidden="true" />
-                  {isLiveBackend() ? 'Listed' : 'Listed (preview)'}
-                </>
-              ) : (
-                <>
-                  <EyeOff className="w-3 h-3" aria-hidden="true" />
-                  {isLiveBackend() ? 'Unlisted' : 'Unlisted (preview)'}
-                </>
-              )}
-            </span>
-            {status.registrationPhrase !== null && (
-              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-zt-inset border border-zt-border text-zt-text-2">
-                {status.registrationPhrase}
-              </span>
-            )}
-            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-zt-inset border border-zt-border text-zt-muted">
-              {status.results} ({workingState.results.length} locked/recorded scores — read-only here)
-            </span>
-          </div>
-
-          <span className="text-[11px] font-mono text-zt-muted">ID: {summary.serverId}</span>
-        </div>
-
+      {/* UI group D (12/2, S14): one status line and one primary action. The five boxed chips are words on one line. */}
+      <section data-meet-header="" className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-3">
         {!isLiveBackend() && (
           <p className="text-[11px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/40 rounded-xl px-3 py-2">
             Preview: this meet&apos;s data lives in this browser tab only, resets on reload, and nothing here is a real
@@ -717,37 +718,34 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
           </p>
         )}
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-zt-text">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p data-meet-status="" className="zt-wide text-[13px] leading-snug text-ink">
+              {statusWords.map((w, i) => (
+                <React.Fragment key={i}>
+                  {i > 0 && <span className="text-ink-muted mx-1.5" aria-hidden="true">·</span>}
+                  <span className={i === 0 ? 'font-bold' : undefined}>{w}</span>
+                </React.Fragment>
+              ))}
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-black text-zt-text mt-1 break-words">
               {workingState.meet.name}
             </h1>
-            <div className="text-xs font-bold text-zt-muted mt-0.5">
-              {workingState.meet.date || 'Date TBD'} • Slug:{' '}
-              <code className="font-mono text-zt-text-2">/{workingState.meet.slug}</code> •{' '}
-              {workingState.divisions.length} divisions • {workingState.events.length} events •{' '}
-              {workingState.athletes.length} roster athletes
+            <div className="text-xs text-zt-muted mt-0.5 break-words">
+              {workingState.meet.date || 'Date TBD'} · <code className="font-mono text-zt-text-2">/{workingState.meet.slug}</code> ·{' '}
+              {workingState.divisions.length} divisions · {workingState.events.length} events ·{' '}
+              {workingState.athletes.length} roster athletes · <span className="font-mono">ID {summary.serverId}</span>
             </div>
           </div>
-
-          {/* Live Readiness Badge */}
-          <div className="flex items-center gap-2">
-            {readiness.ok ? (
-              <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-black inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                Meet Ready to Run
-              </span>
-            ) : (
-              <span
-                title={readiness.problems.join(' • ')}
-                className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-black inline-flex items-center gap-1.5"
-              >
-                <ShieldAlert className="w-4 h-4" aria-hidden="true" />
-                {readiness.problems.length} Setup Check{readiness.problems.length === 1 ? '' : 's'}
-              </span>
-            )}
-          </div>
+          {/* UI group A (11/27, S12): the form link shows only while the form takes entries, as on the dashboard */}
+          {primary && <Link href={primary.href} className={keyClass('pen', 'shrink-0 self-start md:self-auto')}>{primary.label}</Link>}
         </div>
+
+        {!readiness.ok && (
+          <p role="note" className="text-[13px] leading-snug text-ink">
+            <span className="font-bold">Before this meet can run:</span> {readiness.problems.join(' · ')}
+          </p>
+        )}
 
         {/* Ordered 7-Tab Bar */}
         <div
@@ -776,13 +774,14 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
                   active
                     ? 'bg-zt-primary text-zt-on-primary border-zt-primary shadow'
                     : eventFormOpen && tab.id !== 'events'
-                      ? 'bg-zt-inset text-zt-muted border-zt-border opacity-60 cursor-not-allowed'
+                      ? 'bg-zt-inset text-zt-muted border-zt-border cursor-not-allowed'
                       : 'bg-zt-inset text-zt-text-2 border-zt-border hover:border-zt-border-strong'
                 }`}
               >
                 <span>
                   {tab.number}. {tab.label}
                 </span>
+                {dirtyTabIds.has(tab.id) && <span data-dirty-dot="" role="img" aria-label="unsaved changes" className="inline-block w-2 h-2 bg-current shrink-0" />}
                 {tab.badge !== undefined && (
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded font-extrabold ${
@@ -799,27 +798,6 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
           })}
         </div>
       </section>
-
-      {/* Save Error / Notice Banner */}
-      {saveError && (
-        <div
-          role="alert"
-          className="p-4 rounded-2xl bg-zt-danger/15 border border-zt-danger text-zt-danger-text text-xs font-bold flex items-center gap-2"
-        >
-          <AlertTriangle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-          <span>{saveError}</span>
-        </div>
-      )}
-
-      {saveNotice && (
-        <div
-          role="status"
-          className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2"
-        >
-          <CheckCircle2 className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-          <span>{saveNotice}</span>
-        </div>
-      )}
 
       {/* Active Section Content. Every section stays mounted so in-progress drafts (Listing fields, EventForm)
           survive tab switches; inactive panels are hidden with the HTML hidden attribute (M2). */}
@@ -861,6 +839,8 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
             listing={summary.listing}
             onSaveListing={handleSaveListing}
             onDirtyChange={setListingDirty}
+            handle={listingHandle}
+            onRequestSave={handleSaveAll}
             ownerEmailUnconfirmed={ownerEmailUnconfirmed}
             sb={isLiveBackend() ? getSupabase() : null}
           />
@@ -889,6 +869,8 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
         </div>
 
         <div role="tabpanel" id="panel-meetday" aria-labelledby="tab-meetday" hidden={activeTab !== 'meetday'} className="flex flex-col gap-6">
+          {/* UI group D (12/2, S14): the tab's numbered heading leads the tab; it used to sit on the third block down */}
+          <h2 className="zt-tab-head">8. Meet Day</h2>
           {summary.listing.competitionStatus === 'completed' && (
             <ResultsPackSection summary={summary} state={workingState} onMarkSubmitted={handleMarkResultsSubmitted} />
           )}
@@ -916,6 +898,7 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
             units={workingState.meet.units}
             onSaveListing={handleSaveListing}
             onDirtyChange={setStaffDirty}
+            handle={staffHandle}
           />
           <MeetDaySection
             summary={summary}
@@ -926,102 +909,32 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
         </div>
       </div>
 
-      {/* Sticky Dirty-State Save Bar: builder sections (Meet, Divisions, Events, Stations, Athletes) save here; Listing saves on its own tab. */}
-      {(isDirty || listingDirty || staffDirty || eventFormOpen) && (
-        <div
-          ref={dirtyBarRef}
-          tabIndex={-1}
-          role="region"
-          aria-label="Unsaved meet changes"
-          aria-live={navBlockedAt ? 'assertive' : undefined}
-          className={`fixed bottom-4 inset-x-4 max-w-5xl mx-auto bg-zt-surface border-2 rounded-2xl p-4 shadow-2xl z-30 flex flex-wrap items-center justify-between gap-3 outline-none transition-colors ${
-            navBlockedAt ? 'border-zt-danger ring-2 ring-zt-danger/40' : 'border-zt-primary'
-          }`}
-        >
-          <div className="space-y-0.5">
-            <div className="text-xs font-black uppercase tracking-wider text-zt-primary">
-              {isDirty ? 'Unsaved Meet Builder Changes' : listingDirty ? 'Unsaved Listing Changes' : staffDirty ? 'Unsaved Staff Changes' : 'Event Form Open'}
-            </div>
-            <div className="text-xs font-bold text-zt-text-2">
-              {isDirty
-                ? 'Your edits to Meet, Divisions, Events, or Athletes are in working memory. Save to commit them.'
-                : listingDirty
-                  ? 'The Listing tab has edited fields.'
-                  : staffDirty
-                    ? 'The Staff & Judges roster on the Meet Day tab has edited rows.'
-                    : 'An event form on the Events tab has a draft that Save Changes does not include.'}
-              {isDirty && listingDirty ? ' The Listing tab also has edited fields.' : ''}
-              {listingDirty ? ' Use Save Listing Settings or Reset on the Listing tab.' : ''}
-              {staffDirty && (isDirty || listingDirty) ? ' The Staff & Judges roster also has edited rows.' : ''}
-              {staffDirty ? ' Use Save staff or Discard on the Meet Day tab.' : ''}
-              {eventFormOpen ? ' Save or cancel the event form on the Events tab to include or drop that draft.' : ''}
-              {navBlockedAt ? <strong className="text-zt-danger"> The other tabs stay locked until you do.</strong> : null}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-end gap-2.5 max-w-full">
-            {eventFormOpen && activeTab !== 'events' && (
-              <button
-                type="button"
-                onClick={() => requestTab('events')}
-                className="px-4 py-2.5 rounded-xl bg-zt-surface-2 border border-zt-border-strong text-zt-text-2 font-extrabold text-xs uppercase"
-              >
-                Go to Events
-              </button>
-            )}
-            {eventFormOpen && (
-              <button
-                type="button"
-                onClick={() => setCloseFormSignal((n) => n + 1)}
-                className="px-4 py-2.5 rounded-xl bg-zt-surface-2 border border-zt-border-strong text-zt-text-2 font-extrabold text-xs uppercase inline-flex items-center gap-1.5"
-              >
-                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                Discard draft
-              </button>
-            )}
-            {staffDirty && activeTab !== 'meetday' && (
-              <button
-                type="button"
-                onClick={() => requestTab('meetday')}
-                className="px-4 py-2.5 rounded-xl bg-zt-surface-2 border border-zt-border-strong text-zt-text-2 font-extrabold text-xs uppercase"
-              >
-                Go to Meet Day
-              </button>
-            )}
-            {listingDirty && activeTab !== 'listing' && (
-              <button
-                type="button"
-                onClick={() => requestTab('listing')}
-                className="px-4 py-2.5 rounded-xl bg-zt-surface-2 border border-zt-border-strong text-zt-text-2 font-extrabold text-xs uppercase"
-              >
-                Go to Listing
-              </button>
-            )}
-            {isDirty && (
-            <>
-            <button
-              type="button"
-              onClick={handleDiscardChanges}
-              disabled={savingState}
-              className="px-4 py-2.5 rounded-xl bg-zt-surface-2 border border-zt-border-strong text-zt-text-2 font-extrabold text-xs uppercase inline-flex items-center gap-1.5"
-            >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              Discard
-            </button>
-            <button
-              type="button"
-              onClick={handleSaveMeetState}
-              disabled={savingState}
-              className="px-5 py-2.5 rounded-xl bg-zt-primary text-zt-on-primary font-black text-xs uppercase tracking-wider inline-flex items-center gap-1.5 shadow"
-            >
-              <Save className="w-3.5 h-3.5" aria-hidden="true" />
-              {savingState ? 'Saving…' : 'Save Changes'}
-            </button>
-            </>
-            )}
-          </div>
-        </div>
-      )}
+      {/* UI group D (12/2, part 2 audit S7): one 48 px bar for the whole meet. It saves whichever tabs are dirty (builder,
+          Listing, Staff), names them, prints a save error in place, and shows the time of the last save when clean. */}
+      <SaveBar
+        pin="always"
+        barRef={dirtyBarRef}
+        ariaLabel="Save meet changes"
+        dirty={anyDirty}
+        busy={savingState}
+        label={unsavedLabel(dirtyNames)}
+        savedLabel={savedAtLabel(summary.updatedAt)}
+        note={saveNote}
+        error={saveError}
+        flash={navBlockedAt > 0}
+        message={eventFormOpen
+          ? navBlockedAt
+            ? { text: 'Save or cancel the event form first. The other tabs stay locked until you do.', tone: 'red' }
+            : { text: anyDirty ? `Event form open: Save here does not include its draft. ${unsavedLabel(dirtyNames)}` : 'Event form open: Save Event or Cancel it on the Events tab.' }
+          : null}
+        reasonId="meet-save-why"
+        onSave={handleSaveAll}
+        onDiscard={eventFormOpen ? undefined : handleDiscardAll}
+      >
+        {eventFormOpen && (
+          <button type="button" onClick={() => setCloseFormSignal((n) => n + 1)} className={SAVE_BAR_KEY_LINE}>Discard draft</button>
+        )}
+      </SaveBar>
     </div>
   );
 }

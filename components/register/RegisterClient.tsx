@@ -823,14 +823,14 @@ export default function RegisterClient({ slug, waiverText, waiverVersion, waiver
                     setError(null);
                     setStep(2);
                   }}
-                  className={`${textLink} text-[13px] disabled:opacity-40`}
+                  className={`${textLink} text-[13px]`}
                 >
                   ← Back to waiver
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={keyClass('pen', 'disabled:opacity-40 disabled:cursor-not-allowed')}
+                  className={keyClass('pen', 'disabled:cursor-not-allowed')}
                 >
                   {submitting ? 'Submitting…' : waitlisted ? 'Join the waitlist' : 'Submit registration'}
                 </button>

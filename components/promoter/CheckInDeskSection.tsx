@@ -7,7 +7,7 @@
 // so the roster (bodyweight, division, lot) stays in step. Blocked while the builder draft is dirty, same as Registrations.
 
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ClipboardCheck, Scale } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Scale } from 'lucide-react';
 import type { DeskCheckin, DeskPatch, DeskState, RegistrationRequest } from '@/lib/promoter/contract';
 import type { Athlete, Division } from '@/lib/types';
 import { classCheck, deskPreset, formatKg, kgToLb, lbToKg, parseKg } from '@/lib/desk/rules';
@@ -131,10 +131,7 @@ export default function CheckInDeskSection({
     <section aria-labelledby="desk-heading" className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zt-border pb-3">
         <div>
-          <h2 id="desk-heading" className="text-sm font-black uppercase tracking-wider text-zt-primary flex items-center gap-2">
-            <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
-            <span>Check-in &amp; Weigh-in Desk</span>
-          </h2>
+          <h2 id="desk-heading" className="zt-sub-head">Check-in &amp; Weigh-in Desk</h2>
           <p className="text-xs text-zt-muted mt-0.5">
             Tick athletes in as they arrive, type the scale reading, and the desk flags anyone over their division cap.
             A kg weigh-in also fills the roster bodyweight. Reclass moves an athlete to another division (before any result).
@@ -161,7 +158,7 @@ export default function CheckInDeskSection({
             const draft = capDraft[d.id] ?? (cap !== undefined ? String(cap) : '');
             return (
               <label key={d.id} className="flex items-center gap-1.5 text-xs font-bold text-zt-text-2">
-                <span className="max-w-[160px] truncate" title={d.name}>{d.name}</span>
+                <span className="zt-field-label max-w-[160px] truncate" title={d.name}>{d.name}</span>
                 <input
                   type="text"
                   inputMode="decimal"

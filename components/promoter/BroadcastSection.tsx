@@ -23,10 +23,11 @@ interface Props {
   ownerEmailUnconfirmed?: boolean;
 }
 
-const INPUT = 'w-full bg-zt-inset border border-zt-border-strong rounded-xl px-3 py-2 text-xs font-bold text-zt-text';
-const LABEL = 'block text-[11px] font-bold uppercase text-zt-muted mb-1';
-const KEY_LINE = 'px-4 py-2.5 rounded-xl bg-zt-surface border border-zt-border-strong text-zt-text font-black text-xs uppercase inline-flex items-center gap-1.5 disabled:opacity-40';
-const KEY_INK = 'px-4 py-2.5 rounded-xl bg-zt-primary text-zt-on-primary font-black text-xs uppercase inline-flex items-center gap-1.5 shadow disabled:opacity-40';
+// UI group D (12/2, S1 / S5): the one field grammar; a key that is off takes the site's hatch (globals.css), not opacity
+const INPUT = 'zt-input';
+const LABEL = 'zt-field-label block mb-1.5';
+const KEY_LINE = 'px-4 py-2.5 rounded-xl bg-zt-surface border border-zt-border-strong text-zt-text font-black text-xs uppercase inline-flex items-center gap-1.5';
+const KEY_INK = 'px-4 py-2.5 rounded-xl bg-zt-primary text-zt-on-primary font-black text-xs uppercase inline-flex items-center gap-1.5 shadow';
 
 function when(iso: string): string {
   const d = new Date(iso);
@@ -106,10 +107,7 @@ export default function BroadcastSection({ meetId, meetName, meetDate = '', regi
   return (
     <section className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-5" aria-labelledby="broadcast-heading">
       <div className="border-b border-zt-border pb-3">
-        <h2 id="broadcast-heading" className="text-sm font-black uppercase tracking-wider text-zt-primary flex items-center gap-2">
-          <Mail className="w-4 h-4" aria-hidden="true" />
-          <span>Email the athletes</span>
-        </h2>
+        <h2 id="broadcast-heading" className="zt-sub-head">Email the athletes</h2>
         <p className="text-xs text-zt-muted mt-0.5">
           A message from you to the athletes registered for {meetName || 'this show'}: schedule, weigh-in, parking, a change. It goes out from ZeroTacky
           with replies to your account email. Up to {BROADCAST_LIMITS.perDay} sends a day per show, {BROADCAST_LIMITS.recipients} athletes each. Athletes can opt out of these (not of their registration emails).
@@ -220,7 +218,7 @@ export default function BroadcastSection({ meetId, meetName, meetDate = '', regi
                     {b.sent_count}/{b.recipient_count} sent{b.failed_count ? `, ${b.failed_count} failed` : ''}{b.skipped_count ? `, ${b.skipped_count} skipped` : ''}{(b.queued_count ?? 0) > 0 ? `, ${b.queued_count} queued` : ''} {'\u00b7'} {when(b.created_at)}
                   </span>
                   {(b.queued_count ?? 0) > 0 && b.kind === 'broadcast' && (
-                    <button type="button" className="underline underline-offset-2 font-bold text-zt-primary disabled:opacity-40" onClick={() => void resume(b.id)} disabled={!canWrite || busy !== null || resuming !== null}>
+                    <button type="button" className="underline underline-offset-2 font-bold text-zt-primary" onClick={() => void resume(b.id)} disabled={!canWrite || busy !== null || resuming !== null}>
                       {resuming === b.id ? 'Resuming\u2026' : 'Resume'}
                     </button>
                   )}

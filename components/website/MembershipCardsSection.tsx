@@ -117,8 +117,8 @@ export default function MembershipCardsSection({ userId }: { userId: string }) {
                   </Cap>
                 </div>
                 <div className="flex items-center gap-4 text-[13px]">
-                  <button type="button" onClick={() => void onView(card)} disabled={busy} className={`${textLink} disabled:opacity-40`}>View</button>
-                  <button type="button" onClick={() => void onDelete(card)} disabled={busy} aria-label={`Remove ${federationLabel(card)} card`} className={`${textLink} disabled:opacity-40`}>Remove</button>
+                  <button type="button" onClick={() => void onView(card)} disabled={busy} className={`${textLink}`}>View</button>
+                  <button type="button" onClick={() => void onDelete(card)} disabled={busy} aria-label={`Remove ${federationLabel(card)} card`} className={`${textLink}`}>Remove</button>
                 </div>
               </div>
             );
@@ -128,7 +128,7 @@ export default function MembershipCardsSection({ userId }: { userId: string }) {
 
       {!adding ? (
         <button type="button" onClick={() => { setAdding(true); setNotice(null); }} disabled={busy || atMax || cards === null}
-          className={keyClass('line', 'self-start disabled:opacity-40')}>
+          className={keyClass('line', 'self-start')}>
           + Add a card
         </button>
       ) : (
@@ -163,10 +163,10 @@ export default function MembershipCardsSection({ userId }: { userId: string }) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <button type="submit" disabled={busy} className={keyClass('pen', 'disabled:opacity-40')}>
+            <button type="submit" disabled={busy} className={keyClass('pen')}>
               {busy ? 'Saving…' : 'Save card'}
             </button>
-            <button type="button" onClick={reset} disabled={busy} className={`text-[13px] ${textLink} disabled:opacity-40`}>
+            <button type="button" onClick={reset} disabled={busy} className={`text-[13px] ${textLink}`}>
               Cancel
             </button>
           </div>

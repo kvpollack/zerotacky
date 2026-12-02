@@ -189,19 +189,19 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
   return (
     <form onSubmit={handleSubmit} className="bg-zt-surface border-2 border-zt-primary/60 rounded-xl p-3 space-y-3">
       <div>
-        <label className="text-[10px] font-extrabold uppercase text-zt-muted">Event Name</label>
+        <label className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Event Name</label>
         <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. 12&quot; Log Clean &amp; Press"
-          className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold text-zt-text"
+          className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold text-zt-text"
         />
       </div>
 
       {/* Scoring Type */}
       <div>
-        <label className="text-[10px] font-extrabold uppercase text-zt-muted">Scoring Type</label>
+        <label className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Scoring Type</label>
         <div className="grid grid-cols-2 gap-1.5 mt-1">
           {SCORING_OPTIONS.map((opt) => (
             <button
@@ -224,31 +224,31 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
       {/* Time Cap, Lanes & Loading Points */}
       <div className="grid grid-cols-3 gap-2">
         <div>
-          <label className="text-[10px] font-extrabold uppercase text-zt-muted">{scoringType === 'max_time' || (scoringType === 'time_or_distance' && distanceOnly) ? 'Clock Limit (s)' : 'Time Cap (s)'}</label>
+          <label className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">{scoringType === 'max_time' || (scoringType === 'time_or_distance' && distanceOnly) ? 'Clock Limit (s)' : 'Time Cap (s)'}</label>
           <input
             type="number"
             value={timeCapSeconds}
             onChange={(e) => setTimeCapSeconds(e.target.value)}
-            className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2 py-1.5 text-xs font-bold"
+            className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2 py-1.5 text-xs font-bold"
           />
         </div>
         <div>
-          <label className="text-[10px] font-extrabold uppercase text-zt-muted">Lanes</label>
+          <label className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Lanes</label>
           <select
             value={lanes}
             onChange={(e) => setLanes(Number(e.target.value))}
-            className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2 py-1.5 text-xs font-bold"
+            className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2 py-1.5 text-xs font-bold"
           >
             <option value={1}>1 Lane</option>
             <option value={2}>2 Lanes (H2H)</option>
           </select>
         </div>
         <div>
-          <label className="text-[10px] font-extrabold uppercase text-zt-muted">Load Points</label>
+          <label className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Load Points</label>
           <select
             value={loadingPoints}
             onChange={(e) => setLoadingPoints(Number(e.target.value))}
-            className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2 py-1.5 text-xs font-bold"
+            className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2 py-1.5 text-xs font-bold"
           >
             <option value={0}>0 (Fixed)</option>
             <option value={1}>1 (Pin)</option>
@@ -260,7 +260,7 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
 
       {Number(loadingPoints) === 4 && (
         <div>
-          <label className="text-[10px] font-extrabold uppercase text-zt-muted">4-Point Weight Entry Mode</label>
+          <label className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">4-Point Weight Entry Mode</label>
           <div className="grid grid-cols-2 gap-2 mt-1">
             {[
               ['total', 'Total Weight (4-Post Yoke)'],
@@ -283,36 +283,36 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
 
       {Number(loadingPoints) === 0 ? (
         <div>
-          <label className="text-[10px] font-extrabold uppercase text-zt-muted">Fixed Implement Description</label>
+          <label className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Fixed Implement Description</label>
           <input
             type="text"
             value={fixedImplementDescription}
             onChange={(e) => setFixedImplementDescription(e.target.value)}
             placeholder={`e.g. 240, 260, 285, 310, 330 ${LB} Stones`}
-            className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+            className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
           />
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2 items-end">
           <div>
-            <label className="text-[10px] font-extrabold uppercase text-zt-muted">Empty Implement Tare ({LB})</label>
+            <label className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Empty Implement Tare ({LB})</label>
             <input
               type="number"
               value={implementEmptyWeight}
               onChange={(e) => setImplementEmptyWeight(e.target.value)}
-              className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+              className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
             />
           </div>
           {takesCollars && (
             <div>
-              <label className="text-[10px] font-extrabold uppercase text-zt-muted">Collar Weight / Pair ({LB})</label>
+              <label className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Collar Weight / Pair ({LB})</label>
               <input
                 type="number"
                 min="0"
                 step="0.5"
                 value={collarWeightPerPair}
                 onChange={(e) => setCollarWeightPerPair(e.target.value)}
-                className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+                className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
               />
               <p className="text-[10px] text-zt-muted mt-0.5">Deducted once per load, per sleeve pair. 0 if this bar runs no collars.</p>
             </div>
@@ -363,7 +363,7 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
           </div>
           {maxFormat === 'rising_bar' && (
             <div>
-              <label className="text-[10px] font-extrabold uppercase text-zt-muted">
+              <label className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">
                 Rising Bar Weights ({LBS}, comma-separated ascending)
               </label>
               <input
@@ -371,7 +371,7 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
                 value={risingBarText}
                 onChange={(e) => setRisingBarText(e.target.value)}
                 placeholder="225, 245, 265, 285, 305"
-                className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+                className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
               />
             </div>
           )}
@@ -399,24 +399,24 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
       {scoringType === 'time_or_implements' && (
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-[10px] font-extrabold uppercase text-zt-muted">Implement / Stone Count</label>
+            <label className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Implement / Stone Count</label>
             <input
               type="number"
               min={1}
               value={implementCount}
               onChange={(e) => setImplementCount(e.target.value)}
-              className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+              className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
             />
           </div>
           <div>
-            <label className="text-[10px] font-extrabold uppercase text-zt-muted">Word for one (standings)</label>
+            <label className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Word for one (standings)</label>
             <input
               type="text"
               maxLength={IMPLEMENT_LABEL_MAX}
               value={implementLabel}
               onChange={(e) => setImplementLabel(e.target.value)}
               placeholder="impl"
-              className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+              className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
             />
             <p className="text-[10px] font-bold text-zt-muted mt-1">stones, bags, kegs. Blank = "impl".</p>
           </div>
@@ -435,7 +435,7 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
             value={heightLabel}
             onChange={(e) => setHeightLabel(e.target.value)}
             placeholder="Height label (e.g. Yoke Crossbar Pin)"
-            className="w-full bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+            className="zt-web-field w-full bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
           />
         )}
       </div>
@@ -447,7 +447,7 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
             Per-Division Weights &amp; Setup
           </div>
           <div>
-            <label className="text-[10px] font-bold uppercase text-zt-muted">
+            <label className="zt-field-label text-[10px] font-bold uppercase text-zt-muted">
               Optional Pit Crew Callout Title
             </label>
             <input
@@ -455,7 +455,7 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
               value={calloutTitle}
               onChange={(e) => setCalloutTitle(e.target.value)}
               placeholder="e.g. Keg / Load Callout"
-              className="w-full mt-0.5 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+              className="zt-web-field w-full mt-0.5 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
             />
           </div>
 
@@ -464,7 +464,7 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
               <div className="text-xs font-black text-zt-text">{d.name}</div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[10px] font-bold text-zt-muted">Target Weight ({LB})</label>
+                  <label className="zt-field-label text-[10px] font-bold text-zt-muted">Target Weight ({LB})</label>
                   <input
                     type="number"
                     value={divisionWeights[d.id] ?? 0}
@@ -474,7 +474,7 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
                 </div>
                 {scoringType === 'reps' && hasTrumpWeight && (
                   <div>
-                    <label className="text-[10px] font-bold text-zt-muted">Light Tier Wt ({LB})</label>
+                    <label className="zt-field-label text-[10px] font-bold text-zt-muted">Light Tier Wt ({LB})</label>
                     <input
                       type="number"
                       value={divisionLightWeights[d.id] ?? 0}
@@ -485,7 +485,7 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
                 )}
                 {hasHeightCallout && (
                   <div>
-                    <label className="text-[10px] font-bold text-zt-muted">Default Pin/Height</label>
+                    <label className="zt-field-label text-[10px] font-bold text-zt-muted">Default Pin/Height</label>
                     <input
                       type="text"
                       value={divisionDefaultHeights[d.id] || ''}
@@ -516,19 +516,19 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
         </p>
         <div className="grid grid-cols-2 gap-2 items-end">
           <div>
-            <label htmlFor="ev-spec-implement" className="text-[10px] font-extrabold uppercase text-zt-muted">Implement</label>
+            <label htmlFor="ev-spec-implement" className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Implement</label>
             <select
               id="ev-spec-implement"
               value={spec.implement}
               onChange={(e) => setSpecField('implement', e.target.value)}
-              className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+              className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
             >
               <option value="">Not stated</option>
               {IMPLEMENTS.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="ev-spec-note" className="text-[10px] font-extrabold uppercase text-zt-muted">Implement Detail</label>
+            <label htmlFor="ev-spec-note" className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Implement Detail</label>
             <input
               id="ev-spec-note"
               type="text"
@@ -536,11 +536,11 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
               maxLength={SPEC_LIMITS.implementNote}
               onChange={(e) => setSpecField('implementNote', e.target.value)}
               placeholder={spec.implement === 'other' ? 'Describe it (required for Other)' : 'e.g. 12 in log, 1.9 in axle'}
-              className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+              className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
             />
           </div>
           <div>
-            <label htmlFor="ev-spec-course" className="text-[10px] font-extrabold uppercase text-zt-muted">Course Distance ({FT})</label>
+            <label htmlFor="ev-spec-course" className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Course Distance ({FT})</label>
             <input
               id="ev-spec-course"
               type="number"
@@ -550,11 +550,11 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
               value={spec.courseFeet}
               onChange={(e) => setSpecField('courseFeet', e.target.value)}
               placeholder="Carries, pulls, medleys"
-              className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+              className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
             />
           </div>
           <div>
-            <label htmlFor="ev-spec-video" className="text-[10px] font-extrabold uppercase text-zt-muted">Video Link</label>
+            <label htmlFor="ev-spec-video" className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Video Link</label>
             <input
               id="ev-spec-video"
               type="url"
@@ -562,7 +562,7 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
               maxLength={SPEC_LIMITS.videoUrl}
               onChange={(e) => setSpecField('videoUrl', e.target.value)}
               placeholder="https://…"
-              className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+              className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
             />
           </div>
         </div>
@@ -595,7 +595,7 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
           <p className="text-[10px] text-zt-muted mt-1">Leave both unchecked when the rule is not stated.</p>
         </div>
         <div>
-          <label htmlFor="ev-spec-notes" className="text-[10px] font-extrabold uppercase text-zt-muted">Notes For Athletes</label>
+          <label htmlFor="ev-spec-notes" className="zt-field-label text-[10px] font-extrabold uppercase text-zt-muted">Notes For Athletes</label>
           <textarea
             id="ev-spec-notes"
             value={spec.notes}
@@ -603,7 +603,7 @@ export default function EventForm({ divisions, initialEvent, onSave, onCancel, d
             onChange={(e) => setSpecField('notes', e.target.value)}
             rows={2}
             placeholder="e.g. Stones go over a 48 in bar; one drop allowed"
-            className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
+            className="zt-web-field w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-lg px-2.5 py-1.5 text-xs font-bold"
           />
         </div>
       </div>
