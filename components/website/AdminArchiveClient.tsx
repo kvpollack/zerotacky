@@ -11,7 +11,7 @@ import { formatShowDate } from '@/lib/website/showHistory';
 import { decideArchiveLink, fetchAdminArchiveLinks, nameSimilarity, type AdminArchiveLink } from '@/lib/website/archive';
 import { stateFromLocation } from '@/lib/website/athletes';
 
-const SMALL = 'min-h-10 px-3.5 text-[12px] disabled:opacity-40 disabled:cursor-not-allowed';
+const SMALL = 'min-h-10 px-3.5 text-[12px] disabled:cursor-not-allowed';
 const CHIP = 'inline-flex items-center border-2 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.04em] whitespace-nowrap';
 const CHIP_GOOD = `${CHIP} border-pen bg-pen text-pen-label`;
 const CHIP_WARN = `${CHIP} border-dashed border-rule text-ink-muted`;

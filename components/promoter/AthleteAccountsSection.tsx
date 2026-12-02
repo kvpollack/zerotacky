@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Link2, Link2Off } from 'lucide-react';
+import { Link2Off } from 'lucide-react';
 import type { Athlete, Division } from '@/lib/types';
 import type { AthleteAccountLink, ResultClaim } from '@/lib/promoter/contract';
 
@@ -69,10 +69,7 @@ export default function AthleteAccountsSection({ athletes, divisions, links, onL
   return (
     <section className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-4 mt-4" aria-labelledby="athlete-accounts-heading">
       <div className="border-b border-zt-border pb-3">
-        <h2 id="athlete-accounts-heading" className="text-sm font-black uppercase tracking-wider text-zt-primary flex items-center gap-2">
-          <Link2 className="w-4 h-4" aria-hidden="true" />
-          <span>Linked Accounts ({links.length} of {athletes.length})</span>
-        </h2>
+        <h2 id="athlete-accounts-heading" className="zt-sub-head">Linked Accounts ({links.length} of {athletes.length})</h2>
         <p className="text-xs text-zt-muted mt-0.5">
           Link a roster athlete to their ZeroTacky username and this show appears in their Show History once you mark
           results Final. Athletes accepted from a registration are linked automatically. Ask the athlete for the
@@ -100,8 +97,8 @@ export default function AthleteAccountsSection({ athletes, divisions, links, onL
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button type="button" disabled={busyId === `claim-${c.id}` || c.alreadyLinked} onClick={() => resolve(c.id, true)} className="px-3 py-1.5 rounded-lg bg-zt-primary text-zt-on-primary text-xs font-black disabled:opacity-50">Approve</button>
-                  <button type="button" disabled={busyId === `claim-${c.id}`} onClick={() => resolve(c.id, false)} className="px-3 py-1.5 rounded-lg border border-zt-border text-xs font-bold text-zt-text-2 hover:text-zt-text disabled:opacity-50">Reject</button>
+                  <button type="button" disabled={busyId === `claim-${c.id}` || c.alreadyLinked} onClick={() => resolve(c.id, true)} className="px-3 py-1.5 rounded-lg bg-zt-primary text-zt-on-primary text-xs font-black">Approve</button>
+                  <button type="button" disabled={busyId === `claim-${c.id}`} onClick={() => resolve(c.id, false)} className="px-3 py-1.5 rounded-lg border border-zt-border text-xs font-bold text-zt-text-2 hover:text-zt-text">Reject</button>
                 </div>
               </li>
             ))}
@@ -152,7 +149,7 @@ export default function AthleteAccountsSection({ athletes, divisions, links, onL
                       type="button"
                       disabled={busy}
                       onClick={() => run(a.id, null)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-zt-border text-xs font-bold text-zt-text-2 hover:text-zt-text disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-zt-border text-xs font-bold text-zt-text-2 hover:text-zt-text"
                       title="Unlink this account"
                     >
                       <Link2Off className="w-3.5 h-3.5" aria-hidden="true" />
@@ -180,7 +177,7 @@ export default function AthleteAccountsSection({ athletes, divisions, links, onL
                     <button
                       type="submit"
                       disabled={busy || !draft.trim()}
-                      className="px-3 py-1.5 rounded-lg bg-zt-primary text-zt-on-primary text-xs font-black disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg bg-zt-primary text-zt-on-primary text-xs font-black"
                     >
                       {busy ? 'Linking…' : 'Link'}
                     </button>

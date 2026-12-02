@@ -101,7 +101,7 @@ function TeamCard({ slug, mine, team, busy, run }: { slug: string; mine: MyRegis
         {renaming ? (
           <form className="flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); if (await run('Team renamed.', () => api.teamRename(team.id, draft.trim()))) setRenaming(false); }}>
             <input className={`${INPUT} max-w-sm`} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={60} aria-label="Team name" required />
-            <button type="submit" disabled={busy} className={keyClass('pen', 'disabled:opacity-40')}>Save</button>
+            <button type="submit" disabled={busy} className={keyClass('pen')}>Save</button>
             <button type="button" disabled={busy} onClick={() => { setRenaming(false); setDraft(team.name); }} className={keyClass('line')}>Cancel</button>
           </form>
         ) : (
@@ -159,7 +159,7 @@ function NoTeam({ mine, busy, run }: { mine: MyRegistration; busy: boolean; run:
         <Cap as="span">Start a team</Cap>
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void run('Team started. Share the code with your teammates.', () => api.teamCreate(mine.registrationId, name.trim())); }}>
           <input className={`${INPUT} max-w-sm`} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Keystone Forge" maxLength={60} minLength={2} aria-label="New team name" required data-testid="team-start-name" />
-          <button type="submit" disabled={busy} className={keyClass('pen', 'disabled:opacity-40')}>Start team</button>
+          <button type="submit" disabled={busy} className={keyClass('pen')}>Start team</button>
         </form>
         <p className={NOTE}>You become the captain and get a join code to share.</p>
       </div>
@@ -168,7 +168,7 @@ function NoTeam({ mine, busy, run }: { mine: MyRegistration; busy: boolean; run:
         <Cap as="span">Join a team</Cap>
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void run('You joined the team.', () => api.teamJoin(mine.registrationId, code.trim().toUpperCase())); }}>
           <input className={`${INPUT} max-w-[12rem] font-mono uppercase tracking-[0.12em]`} value={code} onChange={(e) => setCode(e.target.value)} placeholder="e.g. K7PQ2M" maxLength={8} aria-label="Team join code" required data-testid="team-join-code" />
-          <button type="submit" disabled={busy} className={keyClass('ink', 'disabled:opacity-40')}>Join</button>
+          <button type="submit" disabled={busy} className={keyClass('ink')}>Join</button>
         </form>
         <p className={NOTE}>The code comes from your captain; the team has to be in {mine.divisionName}.</p>
       </div>
@@ -194,7 +194,7 @@ function NoTeam({ mine, busy, run }: { mine: MyRegistration; busy: boolean; run:
                   disabled={busy || !mine.lookingForPartner}
                   title={mine.lookingForPartner ? undefined : 'Tick the box above first'}
                   onClick={() => void run(`You teamed up with ${b.name}.`, () => api.teamUp(mine.registrationId, b.registrationId))}
-                  className={keyClass('pen', 'disabled:opacity-40 disabled:cursor-not-allowed')}
+                  className={keyClass('pen', 'disabled:cursor-not-allowed')}
                 >
                   Team up
                 </button>

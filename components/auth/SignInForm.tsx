@@ -197,7 +197,7 @@ export default function SignInForm({ auth, defaultMode = 'signin', returnTo, idP
           </p>
         )}
         {notice && <Notice {...notice} />}
-        <button type="submit" disabled={busy} className={keyClass('pen', 'self-start disabled:opacity-40')}>
+        <button type="submit" disabled={busy} className={keyClass('pen', 'self-start')}>
           {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send link'}
         </button>
       </form>

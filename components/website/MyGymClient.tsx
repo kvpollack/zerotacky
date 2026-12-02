@@ -6,7 +6,9 @@ import { useAuth } from '@/lib/auth/useAuth';
 import { getSupabase } from '@/lib/auth/supabaseBrowser';
 import { GYM_EQUIPMENT } from '@/lib/website/gymEquipment';
 import PaintPicker from './PaintPicker';
-import { Cap, Key, KeyButton, KeyReason, keyClass, textLink } from './sheet';
+import { Cap, Key, keyClass, textLink } from './sheet';
+import SaveBar from './SaveBar';
+import { savedAtLabel } from '@/lib/website/saveBar';
 import {
   DAY_PASS_OPTIONS, GYM_LIMITS, GYM_SOCIAL_KEYS, GYM_TYPES, INTRO_SESSIONS_OPTIONS, cleanGymPatch, fetchMyClaims, fetchMyGyms, patchFromRow, patchKey,
   geocodeAddress, saveMyGym, addressChanged, type GymPatch, type PinChange, type MyClaimRow, type MyGymRow,
@@ -18,7 +20,8 @@ import {
 // Hand redraw in the sheet grammar (11/5, sweep item 5): the editor is one ruled block, each fieldset a cell with a
 // cap legend; equipment as ruled tiles (pen rule when ticked); pen key to save, line keys for the rest.
 const inputCls = 'zt-input';
-const labelCls = 'block text-xs tracking-[0.06em] uppercase text-ink-muted mb-1.5';
+// group D (S1): the one field label (11 px caps, 12 px on a desktop)
+const labelCls = 'zt-field-label block mb-1.5';
 const primaryBtn = keyClass('pen');
 const quietBtn = keyClass('line');
 const CELL = 'flex flex-col gap-3 px-5 py-4 sm:px-6';
@@ -46,6 +49,7 @@ function GymEditor({ row, onSaved }: { row: MyGymRow; onSaved: (r: MyGymRow) => 
   const [draft, setDraft] = useState<GymPatch>(() => patchFromRow(row));
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
   useEffect(() => { setDraft(patchFromRow(row)); }, [row]);
   const dirty = patchKey(draft) !== patchKey(patchFromRow(row));
   const patch = (p: Partial<GymPatch>) => setDraft((d) => ({ ...d, ...p }));
@@ -73,13 +77,14 @@ function GymEditor({ row, onSaved }: { row: MyGymRow; onSaved: (r: MyGymRow) => 
       if (moved || row.lat == null) {
         const found = await geocodeAddress(c.patch);
         if (found) pin = found;
-        else if (moved) { pin = 'clear'; pinNote = ' We could not place the new address on the map, so it will not show in distance searches until the address or zip is corrected.'; }
-        else pinNote = ' We could not place the address on the map; check the street and zip.';
+        else if (moved) { pin = 'clear'; pinNote = 'Saved. We could not place the new address on the map, so it will not show in distance searches until the address or zip is corrected.'; }
+        else pinNote = 'Saved. We could not place the address on the map; check the street and zip.';
       }
       const saved = await saveMyGym(sb, row.id, c.patch, pin);
       onSaved(saved);
-      const base = row.status === 'pending' ? 'Saved. Your listing is still waiting for review.' : 'Saved. The public listing updates within about five minutes.';
-      setNotice({ text: base + pinNote, tone: pinNote ? 'warn' : 'ok' });
+      // Group D (S8): the bar prints the saved time and what happens next; a pin we could not place prints there too.
+      setSavedAt(new Date());
+      setNotice(pinNote ? { text: pinNote, tone: 'warn' } : null);
     } catch (err) {
       setNotice({ text: errText(err), tone: 'warn' });
     } finally {
@@ -278,18 +283,26 @@ function GymEditor({ row, onSaved }: { row: MyGymRow; onSaved: (r: MyGymRow) => 
       </fieldset>
 
       <div className={CELL}>
-        {notice && <Notice {...notice} />}
-        <div className="flex flex-wrap items-center gap-2">
-          <KeyButton type="submit" variant="pen" disabled={busy || !dirty} aria-describedby={dirty ? undefined : `save-why-${row.id}`}>{busy ? 'Saving…' : 'Save listing'}</KeyButton>
-          {dirty && !busy && (
-            <KeyButton variant="line" onClick={() => { setDraft(patchFromRow(row)); setNotice(null); }}>Discard changes</KeyButton>
-          )}
-        </div>
-        <KeyReason id={`save-why-${row.id}`}>{!dirty && !busy ? 'No changes to save' : null}</KeyReason>
         {row.status !== 'pending' && (
           <p className={NOTE}>Something wrong you cannot fix here, like the name or the web address slug? <Link href={`/gyms/${row.slug}/claim?mode=report`} className={textLink}>Tell us</Link>.</p>
         )}
       </div>
+      {/* Group D (S8): the save bar is the last row of the card and rides the bottom of the window while a field is
+          unsaved, and after a save. A save that fails prints in the bar. */}
+      <SaveBar
+        flush
+        dirty={dirty}
+        busy={busy}
+        label="Unsaved: Listing"
+        savedLabel={savedAtLabel(savedAt)}
+        note={savedAt ? (row.status === 'pending' ? 'still waiting for review' : 'the public listing updates within about five minutes') : null}
+        message={!dirty && notice?.tone === 'warn' ? { text: notice.text, tone: 'red' } : null}
+        error={dirty && notice?.tone === 'warn' ? notice.text : null}
+        onDiscard={() => { setDraft(patchFromRow(row)); setNotice(null); }}
+        saveLabel="Save listing"
+        reasonId={`save-why-${row.id}`}
+        ariaLabel={`Save ${row.name}`}
+      />
     </form>
   );
 }

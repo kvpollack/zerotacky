@@ -76,10 +76,7 @@ export default function RegistrationsSection({
     <section className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zt-border pb-3">
         <div>
-          <h2 className="text-sm font-black uppercase tracking-wider text-zt-primary flex items-center gap-2">
-            <Users className="w-4 h-4" aria-hidden="true" />
-            <span>6. Athlete Registrations ({registrations.length})</span>
-          </h2>
+          <h2 className="zt-tab-head">6. Athlete Registrations ({registrations.length})</h2>
           <p className="text-xs text-zt-muted mt-0.5">
             {pendingCount} pending, {acceptedCount} accepted. New entries are accepted automatically unless the Listing tab
             says you review each one. Accepting adds the athlete to that division&apos;s roster (tab 7, Athletes) with the
@@ -258,7 +255,7 @@ export default function RegistrationsSection({
                           type="button"
                           disabled={disabled || reg.status === 'accepted'}
                           onClick={() => handleAction(reg.id, 'accepted')}
-                          className="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-emerald-950 font-black text-[11px] uppercase inline-flex items-center gap-1 disabled:opacity-35"
+                          className="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-emerald-950 font-black text-[11px] uppercase inline-flex items-center gap-1"
                         >
                           <Check className="w-3 h-3" aria-hidden="true" />
                           Accept
@@ -267,7 +264,7 @@ export default function RegistrationsSection({
                           type="button"
                           disabled={disabled || reg.status === 'declined'}
                           onClick={() => handleAction(reg.id, 'declined')}
-                          className="px-2.5 py-1.5 rounded-lg bg-zt-inset border border-zt-border-strong text-zt-text-2 hover:text-red-300 font-extrabold text-[11px] uppercase inline-flex items-center gap-1 disabled:opacity-35"
+                          className="px-2.5 py-1.5 rounded-lg bg-zt-inset border border-zt-border-strong text-zt-text-2 hover:text-red-300 font-extrabold text-[11px] uppercase inline-flex items-center gap-1"
                         >
                           <X className="w-3 h-3" aria-hidden="true" />
                           Decline
@@ -279,7 +276,7 @@ export default function RegistrationsSection({
                           disabled={disabled || reg.status !== 'accepted'}
                           onClick={() => handleAction(reg.id, 'withdrawn')}
                           title="Athlete withdrew after being accepted"
-                          className="px-2.5 py-1.5 rounded-lg bg-zt-inset border border-zt-border-strong text-zt-text-2 hover:text-amber-300 font-extrabold text-[11px] uppercase inline-flex items-center gap-1 disabled:opacity-35"
+                          className="px-2.5 py-1.5 rounded-lg bg-zt-inset border border-zt-border-strong text-zt-text-2 hover:text-amber-300 font-extrabold text-[11px] uppercase inline-flex items-center gap-1"
                         >
                           <LogOut className="w-3 h-3" aria-hidden="true" />
                           Withdraw

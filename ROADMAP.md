@@ -8,6 +8,13 @@ mail live. M0 through M5 are done; M6 is done except one line (below). The 11/3 
 22 shipped. Live main `c6155e98` (11/13, archive refresh workflow green on prod) with UI pass 1 queued on top (11/18); before that `c86ee6b1` (11/12: kg / m, 059 to 061: a meet picks pounds and feet or kilograms and meters once, locked after the first result; labels follow it everywhere; numbers stored as entered; PR board and group picker normalise across shows; adopted kg-only archive shows stay metric; scope note `audits/slate-2026-11-12-kg-m-scope.md`). Astra kg / m audit closed, 10 of 10 + D1 / D2 (061, notes "kg / m audit fixes"); live multi-device recheck 30 of 30 on 5 browser contexts (phone, tablet, desktop). 845 tests. Astra GP audit (11/10) closed, 13 of 13 fixed. Jess has the gym and meet invite links and the feature email (11/10). The product is feature-complete against this plan; what is left is Kurt's set-up list and the held items, so the next step is a dry run, not a build.
 
 **Shipped since the 10/21 entries below (newest first)**
+- 12/2 UI group D, signed-in forms (no migration; part 2 S1, S5, S7, S8, S10, S14, S16; built locally, push pending
+  Kurt's go): one field grammar on the website (11 px caps label, framed 44 px control) with the scorer's own cells
+  unchanged pixel for pixel; one hatched disabled key in place of dimmed pen keys; a locked choice keeps its ink key
+  with a lock; the meet header is one status line, the name and one key, and every tab opens with one heading tier;
+  one 48 px save bar names the unsaved tabs, saves builder, Listing and Staff in one press and prints the last saved
+  time, and the same bar is on Account and My Gym; a refused colour is said once with a key that applies the nearest
+  colour that passes. 965 tests; notes "UI group D". Group E (S9, S11, S15, S17 to S22) is next.
 - 12/1 UI group C, public content order and one status function (no migration; part 2 S13, S18 public half, S25 and
   merged-audit rows 7, 8, 12, 14, 15, 16, 17, 19, 23): one `meetStatus` function behind
   every status word (show, register, dashboard, lists, chips, scorer REV), with "Date passed" for a show still stored
@@ -16,7 +23,7 @@ mail live. M0 through M5 are done; M6 is done except one line (below). The 11/3 
   each invalid field and focuses the first; gym equipment is grouped with one missing-sizes line and the claim key
   sits with the band; the landing keys follow the heading on a phone; the athlete page leads with the competition
   record; FAQ rows are closed disclosures, phones get one jump control, guide screenshots link to full size. 943
-  tests; notes "UI group C". Group D (signed-in forms) is next.
+  tests; notes "UI group C".
 - 11/30 UI group B, meet day and scorer (no migration; part 2 S27 to S35): the scorer strip and the GOOD / NO keys are
   fixed to the bottom of the phone, with the clock keys under the clock, so a 667 px phone judges without scrolling;
   NO REP is solid red; LOCK SCORE is the pen key; the TV keys moved to an admin Control tab with a "TV now" line read

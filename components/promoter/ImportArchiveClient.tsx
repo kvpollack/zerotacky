@@ -18,7 +18,7 @@ const H1 = 'text-[28px] sm:text-[34px] font-bold leading-tight text-ink';
 const NOTE = 'text-[13px] leading-snug text-ink-muted';
 const BODY = 'text-[15px] leading-relaxed text-ink';
 const INPUT = 'zt-input w-full';
-const SMALL = 'min-h-10 px-3.5 text-[12px] disabled:opacity-40 disabled:cursor-not-allowed';
+const SMALL = 'min-h-10 px-3.5 text-[12px] disabled:cursor-not-allowed';
 
 export default function ImportArchiveClient({ initialGymId = '' }: { initialGymId?: string }) {
   const auth = useAuth();

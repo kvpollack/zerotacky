@@ -6,7 +6,7 @@
 // to the no-lift red is refused in plain words and the slots fall back to ink. No numbers, no amber warnings.
 import React, { useId } from 'react';
 import { PRESET_THEMES, normalizeHex, type ZtTheme } from '@/lib/website/theme';
-import { describePaint, resolveGround, type Mode } from '@/lib/theme/promoter';
+import { paintVerdict, resolveAccent, resolveGround, type Mode } from '@/lib/theme/promoter';
 import { Cap, KeyButton } from './sheet';
 
 interface PaintPickerProps {
@@ -18,7 +18,8 @@ interface PaintPickerProps {
   labelClassName?: string;
 }
 
-const INPUT = 'zt-input font-sheet !min-h-[40px] !py-1 !px-2 !border-0 !text-[14px] normal-case';
+// group D (S1): the framed 44 px field, as every other form
+const INPUT = 'zt-input font-sheet normal-case';
 
 export default function PaintPicker({ value, onChange, subject, previewName }: PaintPickerProps) {
   const uid = useId();
@@ -39,6 +40,8 @@ export default function PaintPicker({ value, onChange, subject, previewName }: P
 
   const primary = normalizeHex(String(draft.primary ?? ''));
   const background = normalizeHex(String(draft.background ?? ''));
+  // Group D (S10): a refused colour is said once, beside the field, with the key that fixes it.
+  const verdict = primary ? paintVerdict(primary) : null;
   const fields: Array<{ k: keyof ZtTheme; label: string; hint: string }> = [
     { k: 'primary', label: 'Your colour', hint: 'The three slots' },
     { k: 'background', label: 'Ground', hint: 'Around the board, toned to a light or dark grey' },
@@ -80,7 +83,7 @@ export default function PaintPicker({ value, onChange, subject, previewName }: P
           const id = `${uid}-${f.k}`;
           return (
             <div key={f.k} className="px-3 py-2 flex flex-col gap-1">
-              <label htmlFor={id} className="text-xs tracking-[0.06em] uppercase text-ink-muted">{f.label}</label>
+              <label htmlFor={id} className="zt-field-label">{f.label}</label>
               <div className="flex items-center gap-2">
                 <input type="color" aria-label={`${f.label} picker`} value={hex ?? '#000000'} onChange={(e) => setField(f.k, e.target.value)} className="w-9 h-9 shrink-0 p-0 border-2 border-rule bg-transparent cursor-pointer" />
                 <input id={id} type="text" value={raw} onChange={(e) => setField(f.k, e.target.value)} placeholder="#rrggbb" spellCheck={false} autoComplete="off" maxLength={7} className={INPUT} />
@@ -90,6 +93,17 @@ export default function PaintPicker({ value, onChange, subject, previewName }: P
           );
         })}
       </div>
+
+      {verdict && (
+        <div data-paint-note="" role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="text-[13px] font-bold leading-snug text-redpen">{verdict.line}</span>
+          {verdict.safe && (
+            <KeyButton variant="line" data-paint-fix="" onClick={() => setField('primary', verdict.safe as string)} className="!min-h-10 !text-xs normal-case">
+              Use <span className="font-sheet">{verdict.safe}</span>
+            </KeyButton>
+          )}
+        </div>
+      )}
 
       {primary ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -105,9 +119,10 @@ export default function PaintPicker({ value, onChange, subject, previewName }: P
   );
 }
 
-/** One mode of the preview: a mini sheet with the three slots painted, and the plain-English note underneath. */
+/** One mode of the preview: a mini sheet with the three slots painted, and the name of the mode underneath. What we
+ *  did to the colour is said once above (the intro sentence, and the refusal line with its fix key). */
 function SlotPreview({ mode, primary, background, name }: { mode: Mode; primary: string; background: string | null; name: string }) {
-  const { result, note, tone } = describePaint(primary, mode);
+  const result = resolveAccent(primary, mode);
   const ground = resolveGround(background, mode);
   const sheet = mode === 'home' ? '#ffffff' : '#000000';
   const ink = mode === 'home' ? '#111111' : '#f2f2f2';
@@ -133,9 +148,8 @@ function SlotPreview({ mode, primary, background, name }: { mode: Mode; primary:
           </div>
         </div>
       </div>
-      <figcaption className={`mt-1.5 text-[12px] leading-snug ${tone === 'red' ? 'text-redpen font-bold' : 'text-ink-muted'}`} aria-live="polite">
-        <span className="uppercase tracking-[0.06em] text-ink-muted font-normal">{mode === 'home' ? 'Daylight' : 'Dark board'}</span>
-        {note ? <> · {note}</> : <> · Your colour as typed.</>}
+      <figcaption className="mt-1.5 text-[12px] leading-snug uppercase tracking-[0.06em] text-ink-muted">
+        {mode === 'home' ? 'Daylight' : 'Dark board'}{result.refused ? ' · ink' : ''}
       </figcaption>
     </figure>
   );

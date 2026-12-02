@@ -60,6 +60,43 @@ export function resolveAccent(hex: string | null | undefined, mode: Mode): Accen
   return { accent: clamped, label: labelFor(clamped), clamped, refused: false, deltaE: worst };
 }
 
+/** Refused in daylight or on the dark board (the slots stay in ink in that mode). */
+export function paintRefused(hex: string | null | undefined): AccentResult | null {
+  if (!hex) return null;
+  const home = resolveAccent(hex, 'home');
+  if (home.refused) return home;
+  const dark = resolveAccent(hex, 'dark');
+  return dark.refused ? dark : null;
+}
+
+/** UI group D (12/2, S10): the nearest colour that is not refused in either mode. Same lightness and strength as the
+ *  typed colour, the hue walked away from red one degree at a time, both ways. A colour too dark, too pale or too
+ *  grey for the hue to move it (black lands on a dark grey that a red-green colour-blind eye can take for the red) is
+ *  brought into range and strengthened first. `null` when the typed colour already passes. */
+export function nearestSafeAccent(hex: string | null | undefined): string | null {
+  if (!hex || !paintRefused(hex)) return null;
+  const o = rgbToOklch(hexToRgb(hex));
+  const mid = Math.min(0.8, Math.max(0.3, o.l));
+  for (const [l, c] of [[o.l, o.c], [mid, o.c], [mid, Math.max(o.c, 0.1)], [mid, 0.16]]) {
+    for (let d = 1; d <= 180; d++) {
+      const pair = [o.h + d, o.h - d].map((h) => oklchToHexClipped({ l, c, h: ((h % 360) + 360) % 360 })).filter((x) => !paintRefused(x));
+      if (pair.length === 0) continue;
+      if (pair.length === 1) return pair[0];
+      const room = (x: string) => Math.min(resolveAccent(x, 'home').deltaE, resolveAccent(x, 'dark').deltaE);
+      return room(pair[0]) >= room(pair[1]) ? pair[0] : pair[1];
+    }
+  }
+  return null;
+}
+
+/** The picker's one line for a refused colour, and the colour its fix key applies. */
+export function paintVerdict(hex: string | null | undefined): { line: string; safe: string | null } | null {
+  const r = paintRefused(hex);
+  if (!r) return null;
+  const who = r.failedAs && r.failedAs !== 'normal' ? ` for ${r.failedAs} colour vision` : '';
+  return { line: `Too close to the no-lift red${who}. The three slots stay in ink until you change it.`, safe: nearestSafeAccent(hex) };
+}
+
 /** Resolve a promoter's background colour for the ground around the sheet. */
 export function resolveGround(hex: string | null | undefined, mode: Mode): string {
   return hex ? clampGround(hex, mode) : GROUND[mode];

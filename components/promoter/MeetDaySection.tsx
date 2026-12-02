@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Check, Copy, ExternalLink, KeyRound, RefreshCw, Trash2, Tv } from 'lucide-react';
+import { AlertTriangle, Check, Copy, ExternalLink, KeyRound, RefreshCw, Trash2 } from 'lucide-react';
 import { copyText } from '@/lib/download';
 import type { DeletedMeet, PromoterMeetSummary } from '@/lib/promoter/contract';
 import { isLiveBackend } from '@/lib/promoter/usePromoterApi';
@@ -116,10 +116,7 @@ export default function MeetDaySection({ summary, resultCount, onRotateCode, onD
   return (
     <section className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-5">
       <div className="border-b border-zt-border pb-3">
-        <h2 className="text-sm font-black uppercase tracking-wider text-zt-primary flex items-center gap-2">
-          <Tv className="w-4 h-4" aria-hidden="true" />
-          <span>8. Meet Day Codes &amp; Screen Links</span>
-        </h2>
+        <h2 className="zt-sub-head">Codes &amp; Screen Links</h2>
         <p className="text-xs text-zt-muted mt-0.5">
           {isLiveBackend()
             ? 'Meet-day codes and screen links for this meet. The join code is checked on every write from a volunteer phone.'
@@ -179,7 +176,7 @@ export default function MeetDaySection({ summary, resultCount, onRotateCode, onD
             type="button"
             disabled={rotating}
             onClick={handleRotate}
-            className="px-4 py-2.5 rounded-xl bg-zt-primary text-zt-on-primary font-black text-xs uppercase inline-flex items-center gap-1.5 shadow disabled:opacity-40"
+            className="px-4 py-2.5 rounded-xl bg-zt-primary text-zt-on-primary font-black text-xs uppercase inline-flex items-center gap-1.5 shadow"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${rotating ? 'animate-spin' : ''}`} aria-hidden="true" />
             {rotating ? 'Rotating…' : 'Rotate Code'}
@@ -208,15 +205,9 @@ export default function MeetDaySection({ summary, resultCount, onRotateCode, onD
               </Link>
             </div>
             <p className="text-[11px] font-semibold text-zt-muted">{row.help}</p>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                readOnly
-                value={row.fullUrl}
-                aria-label={row.label}
-                onFocus={(e) => e.currentTarget.select()}
-                className="flex-1 min-w-0 bg-zt-surface border border-zt-border-strong rounded-xl px-3 py-2 text-xs font-mono font-bold text-zt-text"
-              />
+            {/* UI group D (12/2, S1): a value that cannot be edited is text, not a framed input; Copy stays beside it */}
+            <div className="flex items-center gap-2">
+              <span data-value="" className="flex-1 min-w-0 font-mono text-[13px] text-ink break-all select-all">{row.fullUrl}</span>
               <button
                 type="button"
                 onClick={() => handleCopy(row.key, row.fullUrl)}
@@ -305,7 +296,7 @@ export default function MeetDaySection({ summary, resultCount, onRotateCode, onD
                   type="button"
                   disabled={deleting || (hasData && !nameMatches)}
                   onClick={handleDelete}
-                  className="px-4 py-2.5 rounded-xl bg-zt-danger text-white font-black text-xs uppercase inline-flex items-center gap-1.5 disabled:opacity-40"
+                  className="px-4 py-2.5 rounded-xl bg-zt-danger text-white font-black text-xs uppercase inline-flex items-center gap-1.5"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   {deleting ? 'Deleting…' : hasData ? 'Delete Meet and All Its Data' : 'Delete Empty Meet'}

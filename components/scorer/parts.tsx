@@ -24,18 +24,22 @@ export function Row({ children, className = '', cols = 2 }: { children: React.Re
   return <div className={`grid gap-2 ${cols === 3 ? 'grid-cols-3' : 'grid-cols-2'} ${className}`}>{children}</div>;
 }
 
-/** Section heading row: bold left, muted right. */
-export function Sec({ children, right, className = '', id }: { children: React.ReactNode; right?: React.ReactNode; className?: string; id?: string }) {
+/** Section heading row: bold left, muted right. `as="h2"` (the website's meet editor, UI group D S14) makes the title a
+ *  real heading in the one tab-heading tier; the `zt-*` hooks are inert off the website. */
+export function Sec({ children, right, className = '', id, as }: { children: React.ReactNode; right?: React.ReactNode; className?: string; id?: string; as?: 'h2' }) {
+  const title = as === 'h2'
+    ? <h2 className="zt-tab-head min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{children}</h2>
+    : <span className="zt-sec-title min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{children}</span>;
   return (
-    <div id={id} className={`flex items-baseline justify-between gap-2 px-0.5 text-[12px] font-bold ${className}`}>
-      <span className="min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{children}</span>
-      {right !== undefined && <span className={`shrink-0 text-[10px] font-normal ${CAP}`}>{right}</span>}
+    <div id={id} className={`zt-sec flex items-baseline justify-between gap-2 px-0.5 text-[12px] font-bold ${className}`}>
+      {title}
+      {right !== undefined && <span className={`zt-sec-right shrink-0 text-[10px] font-normal ${CAP}`}>{right}</span>}
     </div>
   );
 }
 
 export function Note({ children, className = '', id }: { children: React.ReactNode; className?: string; id?: string }) {
-  return <p id={id} className={`text-[10px] leading-snug text-ink-muted normal-case mt-1 ${className}`}>{children}</p>;
+  return <p id={id} className={`zt-field-note text-[10px] leading-snug text-ink-muted normal-case mt-1 ${className}`}>{children}</p>;
 }
 
 /** A form cell. `wide` spans the two-column form block. */
@@ -45,8 +49,8 @@ export function Field({ label, children, wide, className = '', note, group }: { 
   // radiogroup's own aria-label does the naming.
   const Tag: 'label' | 'div' = group ? 'div' : 'label';
   return (
-    <Tag className={`flex flex-col justify-center px-2 py-1.5 min-h-[44px] ${wide ? 'col-span-full' : ''} ${className}`}>
-      {label !== undefined && <span className={`block text-[9px] mb-0.5 whitespace-nowrap overflow-hidden text-ellipsis ${CAP}`}>{label}</span>}
+    <Tag className={`zt-field flex flex-col justify-center px-2 py-1.5 min-h-[44px] ${wide ? 'col-span-full' : ''} ${className}`}>
+      {label !== undefined && <span className={`zt-field-label block text-[9px] mb-0.5 whitespace-nowrap overflow-hidden text-ellipsis ${CAP}`}>{label}</span>}
       {children}
       {note && <Note>{note}</Note>}
     </Tag>
@@ -58,7 +62,8 @@ export function Val({ children, empty, className = '' }: { children: React.React
   return <span className={`block text-[15px] font-bold whitespace-nowrap overflow-hidden text-ellipsis ${empty ? 'text-ink-muted font-normal' : 'text-pen'} ${className}`}>{children}</span>;
 }
 
-const INPUT = 'zt-input font-sheet !min-h-[32px] !py-1 !px-1.5 !border-0 !text-[15px] disabled:opacity-50';
+// `.zt-cell-input` (globals.css) is the unframed 32 px cell; inside a `.zt-field` on the website it is framed (group D S1)
+const INPUT = 'zt-input zt-cell-input font-sheet !min-h-[32px] !py-1 !px-1.5 !border-0 !text-[15px] disabled:opacity-50';
 export function TextInput({ className = '', ...rest }: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...rest} className={`${INPUT} ${className}`} />;
 }
@@ -75,7 +80,7 @@ export function Select({ className = '', children, ...rest }: React.SelectHTMLAt
 }
 
 /** A strip of keys, one chosen. `inset` drops the outer border (for use inside a ruled cell). */
-export function KeyGroup<T extends string>({ options, value, onChange, ariaLabel, disabled, size = 'sm', className = '', check = false, describedBy }: {
+export function KeyGroup<T extends string>({ options, value, onChange, ariaLabel, disabled, size = 'sm', className = '', check = false, describedBy, locked = false }: {
   options: ReadonlyArray<{ value: T; label: React.ReactNode; disabled?: boolean }>;
   value: T | null | undefined;
   onChange: (v: T) => void;
@@ -88,6 +93,9 @@ export function KeyGroup<T extends string>({ options, value, onChange, ariaLabel
   /** id of the line that says why the keys are off; read out with each key. The caller passes it only while the line
    *  is on the page (the keys may be off through a disabled fieldset, which this component cannot see). */
   describedBy?: string;
+  /** The whole group is locked (through `disabled` or a disabled fieldset round it): on the website the chosen key
+   *  shows a lock (UI group D S16). The scorer draws it as before. */
+  locked?: boolean;
 }) {
   const h = size === 'sm' ? 'min-h-[34px] text-[11px]' : 'min-h-[44px] text-[13px]';
   return (
@@ -104,8 +112,14 @@ export function KeyGroup<T extends string>({ options, value, onChange, ariaLabel
             aria-describedby={describedBy}
             disabled={off}
             onClick={() => onChange(o.value)}
-            className={`font-sheet uppercase font-bold text-center leading-[1.05] px-1 flex items-center justify-center gap-1.5 ${h} ${on ? '!bg-ink text-sheet' : off ? 'text-ink-muted' : 'text-ink'}`}
+            className={`zt-cell-key font-sheet uppercase font-bold text-center leading-[1.05] px-1 flex items-center justify-center gap-1.5 ${h} ${on ? '!bg-ink text-sheet' : off ? 'text-ink-muted' : 'text-ink'}`}
           >
+            {locked && on && (
+              <svg data-lock aria-hidden="true" viewBox="0 0 24 24" className="zt-web-only w-3 h-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <rect x="5" y="11" width="14" height="10" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+            )}
             {check && on && <span aria-hidden="true" className="font-normal">&#x2713;</span>}
             {o.label}
           </button>

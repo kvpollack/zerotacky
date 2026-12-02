@@ -10,7 +10,7 @@ import { cancelTransfer, fetchMyTransfers, partyLabel, respondTransfer, TRANSFER
 
 const NOTE = 'text-[13px] leading-snug text-ink-muted';
 const H2 = 'text-[22px] font-bold leading-tight text-ink';
-const SMALL = 'min-h-10 px-3.5 text-[12px] disabled:opacity-40 disabled:cursor-not-allowed';
+const SMALL = 'min-h-10 px-3.5 text-[12px] disabled:cursor-not-allowed';
 
 function MeetLine({ t }: { t: MeetTransfer }) {
   return (

@@ -109,7 +109,7 @@ export default function ResultsPackSection({ summary, state, onMarkSubmitted }: 
               Once you have sent the results, mark them as submitted. From then on the meet cannot be deleted and the show page stays up for the year the federation expects, even when unlisted. This cannot be undone.
             </p>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" onClick={handleMark} disabled={marking || !final} className={keyClass('pen', 'disabled:opacity-50 disabled:cursor-not-allowed')}>
+              <button type="button" onClick={handleMark} disabled={marking || !final} className={keyClass('pen', 'disabled:cursor-not-allowed')}>
                 <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 {marking ? 'Marking…' : 'Mark results as submitted'}
               </button>

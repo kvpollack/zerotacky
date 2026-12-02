@@ -17,7 +17,7 @@ import {
 // nothing anyway.
 // Hand redraw in the sheet grammar (11/5, sweep item 5): small keys, each queue row a ruled block (header cell,
 // claimant / message cells, action cell). Signals are chips: pen fill = good, dashed = check by hand, red rule = bad.
-const SMALL = 'min-h-10 px-3.5 text-[12px] disabled:opacity-40 disabled:cursor-not-allowed';
+const SMALL = 'min-h-10 px-3.5 text-[12px] disabled:cursor-not-allowed';
 const primaryBtn = keyClass('pen', SMALL);
 const quietBtn = keyClass('line', SMALL);
 const dangerBtn = keyClass('line', `${SMALL} border-redpen text-redpen hover:bg-redpen hover:text-sheet`);

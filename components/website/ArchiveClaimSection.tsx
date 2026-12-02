@@ -14,7 +14,7 @@ import {
 
 const NOTE = 'text-[13px] leading-snug text-ink-muted';
 const H2 = 'text-[22px] font-bold leading-tight text-ink';
-const SMALL = 'min-h-10 px-3.5 text-[12px] disabled:opacity-40 disabled:cursor-not-allowed';
+const SMALL = 'min-h-10 px-3.5 text-[12px] disabled:cursor-not-allowed';
 const INPUT = 'w-full max-w-md border-2 border-rule bg-sheet px-3 py-2 text-[15px] font-bold text-pen placeholder:font-normal placeholder:text-ink-muted outline-none focus-visible:border-pen';
 
 export const ARCHIVE_LINK_STATUS: Record<ArchiveLink['status'], string> = {

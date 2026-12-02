@@ -10,8 +10,8 @@ type Theme = 'promoter' | 'website';
 const T: Record<Theme, { input: string; primary: string; quiet: string; note: string; text: string; link: string; box: string }> = {
   promoter: {
     input: 'w-full bg-zt-inset border border-zt-border-strong rounded-xl px-3 py-2 text-sm font-bold text-zt-text',
-    primary: 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-black text-[11px] uppercase disabled:opacity-50 disabled:cursor-not-allowed bg-zt-primary border-zt-primary text-zt-on-primary',
-    quiet: 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-black text-[11px] uppercase disabled:opacity-50 disabled:cursor-not-allowed bg-zt-inset border-zt-border-strong text-zt-text',
+    primary: 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-black text-[11px] uppercase disabled:cursor-not-allowed bg-zt-primary border-zt-primary text-zt-on-primary',
+    quiet: 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-black text-[11px] uppercase disabled:cursor-not-allowed bg-zt-inset border-zt-border-strong text-zt-text',
     note: 'text-xs leading-snug text-zt-muted',
     text: 'text-sm text-zt-text',
     link: 'font-mono text-xs break-all text-zt-text',
@@ -19,8 +19,8 @@ const T: Record<Theme, { input: string; primary: string; quiet: string; note: st
   },
   website: {
     input: 'w-full border-2 border-rule bg-paper px-3 py-2 text-[13px] font-bold text-ink',
-    primary: 'inline-flex items-center justify-center border-2 border-pen bg-pen text-pen-label px-3.5 min-h-10 text-[12px] font-bold uppercase tracking-[0.04em] disabled:opacity-40 disabled:cursor-not-allowed',
-    quiet: 'inline-flex items-center justify-center border-2 border-ink text-ink px-3.5 min-h-10 text-[12px] font-bold uppercase tracking-[0.04em] disabled:opacity-40 disabled:cursor-not-allowed',
+    primary: 'inline-flex items-center justify-center border-2 border-pen bg-pen text-pen-label px-3.5 min-h-10 text-[12px] font-bold uppercase tracking-[0.04em] disabled:cursor-not-allowed',
+    quiet: 'inline-flex items-center justify-center border-2 border-ink text-ink px-3.5 min-h-10 text-[12px] font-bold uppercase tracking-[0.04em] disabled:cursor-not-allowed',
     note: 'text-[13px] leading-snug text-ink-muted',
     text: 'text-[15px] text-ink',
     link: 'font-mono text-[12px] break-all text-ink',

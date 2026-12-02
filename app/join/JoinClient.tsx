@@ -151,7 +151,7 @@ export default function JoinClient() {
                   className={codeField}
                 />
               </label>
-              <button type="submit" disabled={busy || !env || code.length < 6} className={keyClass('pen', 'w-full disabled:opacity-40 disabled:cursor-not-allowed')}>
+              <button type="submit" disabled={busy || !env || code.length < 6} className={keyClass('pen', 'w-full disabled:cursor-not-allowed')}>
                 {busy ? 'Looking up…' : 'Find meet'}
               </button>
               {error && <div role="alert" className="text-[13px] font-bold text-ink">{error}</div>}
@@ -171,7 +171,7 @@ export default function JoinClient() {
                   className={codeField}
                 />
               </label>
-              <button type="submit" disabled={busy || pin.trim().length < 4} className={keyClass('pen', 'w-full disabled:opacity-40 disabled:cursor-not-allowed')}>
+              <button type="submit" disabled={busy || pin.trim().length < 4} className={keyClass('pen', 'w-full disabled:cursor-not-allowed')}>
                 {busy ? 'Checking…' : `Unlock ${pinRole === 'admin' ? 'promoter' : 'judge'} access`}
               </button>
               {pinError && <div role="alert" className="text-[13px] font-bold text-ink">{pinError}</div>}

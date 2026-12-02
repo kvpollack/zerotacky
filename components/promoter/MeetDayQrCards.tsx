@@ -85,7 +85,7 @@ export default function MeetDayQrCards({ meetName, items }: { meetName: string; 
           type="button"
           onClick={print}
           disabled={Object.keys(svgs).length !== items.length}
-          className="px-3 py-1.5 rounded-lg bg-zt-surface border border-zt-border-strong text-zt-text font-extrabold text-[11px] uppercase inline-flex items-center gap-1.5 disabled:opacity-40"
+          className="px-3 py-1.5 rounded-lg bg-zt-surface border border-zt-border-strong text-zt-text font-extrabold text-[11px] uppercase inline-flex items-center gap-1.5"
         >
           <Printer className="w-3.5 h-3.5" aria-hidden="true" /> Print both
         </button>

@@ -106,6 +106,9 @@ describe('S6 a disabled key prints its reason', () => {
   for (const [f, id] of sites) {
     test(`${f} ${id}`, () => {
       const src = read(f);
+      // UI group D (12/2, S8): on Account and My Gym the Save key lives in the save bar, which prints the reason
+      // itself and points the key at it (`reasonId`).
+      if (src.includes('<SaveBar') && new RegExp(`reasonId=[{"\`][^>]*${id}`).test(src)) return;
       assert.ok(src.includes('<KeyReason id='), 'no KeyReason');
       assert.ok(new RegExp(`aria-describedby=\\{[^}]*${id}`).test(src), `the key does not point at ${id}`);
     });

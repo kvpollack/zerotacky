@@ -276,7 +276,7 @@ export default function PromoterDashboardClient() {
               >
                 Cancel
               </button>
-              <button type="submit" disabled={creating} className={keyClass('pen', 'disabled:opacity-40 disabled:cursor-not-allowed')}>
+              <button type="submit" disabled={creating} className={keyClass('pen', 'disabled:cursor-not-allowed')}>
                 {creating ? 'Creating…' : 'Create & Open Meet'}
               </button>
             </div>

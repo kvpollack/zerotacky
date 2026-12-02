@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { AlertTriangle, CheckCircle2, Eye, EyeOff, Globe, ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { AlertTriangle, Eye, EyeOff, ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { MeetListing } from '@/lib/promoter/contract';
+import type { SaveHandle } from '@/lib/website/saveBar';
 import { isLiveBackend } from '@/lib/promoter/usePromoterApi';
 import HostGymPicker from './HostGymPicker';
 import PaintPicker from '@/components/website/PaintPicker';
@@ -35,6 +36,9 @@ interface ListingSectionProps {
   onSaveListing: (patch: Partial<MeetListing>) => Promise<{ error: string | null }>;
   // Reports whether the form holds unsaved edits so the parent can show it in the dirty bar.
   onDirtyChange?: (dirty: boolean) => void;
+  // UI group D (12/2, S7): the meet's one save bar saves this draft through the handle; Enter in a field asks for it.
+  handle?: React.RefObject<SaveHandle | null>;
+  onRequestSave?: () => void;
   // EM-05 (10/29): the new-entry notice goes to the owner's confirmed sign-in email; when there is none, say so here.
   ownerEmailUnconfirmed?: boolean;
   // 046: logo uploads go through the browser Supabase client; null (demo / no backend) hides the upload key.
@@ -155,8 +159,9 @@ function toPatch(d: ListingDraft): Partial<MeetListing> {
   };
 }
 
-const INPUT = 'w-full bg-zt-inset border border-zt-border-strong rounded-xl px-3 py-2 text-xs font-bold text-zt-text';
-const LABEL = 'block text-[11px] font-bold uppercase text-zt-muted mb-1';
+// UI group D (12/2, S1): the one field grammar, a cap label over the framed 44 px `.zt-input`.
+const INPUT = 'zt-input';
+const LABEL = 'zt-field-label block mb-1.5';
 
 export default function ListingSection({
   meetDate,
@@ -164,13 +169,14 @@ export default function ListingSection({
   listing,
   onSaveListing,
   onDirtyChange,
+  handle,
+  onRequestSave,
   ownerEmailUnconfirmed = false,
   sb = null,
 }: ListingSectionProps) {
   const [draft, setDraft] = useState<ListingDraft>(() => toDraft(listing));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedNotice, setSavedNotice] = useState<string | null>(null);
   // 046: logos uploaded in this form session but not yet saved on the listing; removed on Reset, after a save that
   // dropped them, and on unmount (MD-14, best effort: a hard refresh still leaves the object behind). Logos that were
   // saved on a listing are never deleted from here (MD-04): the same path may be on another of the owner's meets.
@@ -235,31 +241,27 @@ export default function ListingSection({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // The meet's save bar calls this (UI group D, S7). A refusal goes back to the bar, which prints it; nothing is
+  // printed twice down here.
+  const save = async (): Promise<{ error: string | null }> => {
     setSaving(true);
     setError(null);
-    setSavedNotice(null);
-
     const res = await onSaveListing(toPatch(draft));
-
     setSaving(false);
-    if (res.error) {
-      setError(res.error);
-    } else {
-      // 046: the saved listing owns its logos now; an upload that was dropped from a row before saving goes away
-      if (sb) {
-        const kept = new Set(draft.sponsors.map((s) => s.logoPath).filter(Boolean));
-        for (const p of pendingLogos.current) if (!kept.has(p)) void removeSponsorLogoQuietly(sb, p);
-        pendingLogos.current.clear();
-      }
-      setSavedNotice(
-        isLiveBackend()
-          ? 'Listing settings saved. Listed meets appear on Find a Show within a minute.'
-          : 'Listing settings saved (preview data, this browser tab only).'
-      );
-      setTimeout(() => setSavedNotice(null), 4000);
+    if (res.error) return { error: res.error };
+    // 046: the saved listing owns its logos now; an upload that was dropped from a row before saving goes away
+    if (sb) {
+      const kept = new Set(draft.sponsors.map((s) => s.logoPath).filter(Boolean));
+      for (const p of pendingLogos.current) if (!kept.has(p)) void removeSponsorLogoQuietly(sb, p);
+      pendingLogos.current.clear();
     }
+    return { error: null };
+  };
+  useImperativeHandle(handle, () => ({ save, reset: handleReset }));
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onRequestSave?.();
   };
 
   return (
@@ -269,10 +271,7 @@ export default function ListingSection({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zt-border pb-3">
         <div>
-          <h2 className="text-sm font-black uppercase tracking-wider text-zt-primary flex items-center gap-2">
-            <Globe className="w-4 h-4" aria-hidden="true" />
-            <span>5. Show Listing &amp; Lifecycle</span>
-          </h2>
+          <h2 className="zt-tab-head">5. Show Listing &amp; Lifecycle</h2>
           <p className="text-xs text-zt-muted mt-0.5">
             {isLiveBackend() ? (
               <>
@@ -418,7 +417,7 @@ export default function ListingSection({
 
       {/* Venue Fields */}
       <div className="pt-3 border-t border-zt-border space-y-3">
-        <div className="text-xs font-extrabold uppercase text-zt-primary">Venue &amp; Location</div>
+        <div className="zt-sub-head">Venue &amp; Location</div>
         <HostGymPicker
           value={draft.hostGymId}
           onChange={(g) => set('hostGymId', g ? g.id : '')}
@@ -512,7 +511,7 @@ export default function ListingSection({
 
       {/* Federation, Entry Fee, Registration Deadline, Athlete Cap, Contact */}
       <div className="pt-3 border-t border-zt-border space-y-3">
-        <div className="text-xs font-extrabold uppercase text-zt-primary">
+        <div className="zt-sub-head">
           Sanctioning, Entry Fee, Caps &amp; Contact
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -592,7 +591,7 @@ export default function ListingSection({
       {/* 044: meet-day schedule (feature gaps #7a). Native time inputs; the show page prints the timeline and offers the
           .ics download; reminders quote check-in and first event. */}
       <div className="pt-3 border-t border-zt-border space-y-3">
-        <div className="text-xs font-extrabold uppercase text-zt-primary">Meet-Day Schedule</div>
+        <div className="zt-sub-head">Meet-Day Schedule</div>
         <p className="text-xs text-zt-muted">
           Shown on the show page as a timeline with an &quot;Add to calendar&quot; link, and quoted in the week-out and day-before
           reminders. Leave anything you have not settled blank. Times are local to the venue.
@@ -644,7 +643,7 @@ export default function ListingSection({
 
       {/* 046: livestream link (#17) and sponsor blocks (#14). Public on the show page, the phone board footer and the TV idle sheet. */}
       <div className="pt-3 border-t border-zt-border space-y-3">
-        <div className="text-xs font-extrabold uppercase text-zt-primary">Livestream &amp; Sponsors</div>
+        <div className="zt-sub-head">Livestream &amp; Sponsors</div>
         <div>
           <label htmlFor="listing-livestream" className={LABEL}>Livestream link (optional)</label>
           <input
@@ -712,7 +711,7 @@ export default function ListingSection({
 
       {/* 030: colour ways */}
       <div className="pt-3 border-t border-zt-border space-y-3">
-        <div className="text-xs font-extrabold uppercase text-zt-primary">Show Colours</div>
+        <div className="zt-sub-head">Show Colours</div>
         <PaintPicker
           subject="show"
           previewName={meetName}
@@ -733,37 +732,22 @@ export default function ListingSection({
         </div>
       )}
 
-      {savedNotice && (
-        <div
-          role="status"
-          className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2"
-        >
-          <CheckCircle2 className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-          <span>{savedNotice}</span>
+      {/* UI group D (12/2, S7): the save key is in the bar at the bottom of the page; this row only puts the Listing
+          fields back, and only when there is something to put back */}
+      {isDirty && (
+        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+          <span className="text-xs font-bold text-zt-text mr-auto">Unsaved listing changes: Save is in the bar at the bottom</span>
+          <button
+            type="button"
+            onClick={handleReset}
+            disabled={saving}
+            className="px-4 py-2.5 rounded-xl bg-zt-surface-2 border border-zt-border-strong text-zt-text-2 font-extrabold text-xs uppercase inline-flex items-center gap-1.5"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            Reset listing fields
+          </button>
         </div>
       )}
-
-      <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
-        {isDirty && (
-          <span className="text-xs font-bold text-amber-300 mr-auto">Unsaved listing changes</span>
-        )}
-        <button
-          type="button"
-          onClick={handleReset}
-          disabled={saving || !isDirty}
-          className="px-4 py-2.5 rounded-xl bg-zt-surface-2 border border-zt-border-strong text-zt-text-2 font-extrabold text-xs uppercase inline-flex items-center gap-1.5 disabled:opacity-40"
-        >
-          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-          Reset
-        </button>
-        <button
-          type="submit"
-          disabled={saving || !isDirty}
-          className="px-6 py-3 rounded-xl bg-zt-primary text-zt-on-primary font-black text-xs uppercase tracking-wider shadow disabled:opacity-40"
-        >
-          {saving ? 'Saving Listing…' : 'Save Listing Settings'}
-        </button>
-      </div>
     </form>
   );
 }
