@@ -76,10 +76,10 @@ export default function RegistrationsSection({
     <section className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zt-border pb-3">
         <div>
-          <h2 className="zt-tab-head">6. Athlete Registrations ({registrations.length})</h2>
+          <h3 className="zt-sub-head">Registrations ({registrations.length})</h3>
           <p className="text-xs text-zt-muted mt-0.5">
             {pendingCount} pending, {acceptedCount} accepted. New entries are accepted automatically unless the Listing tab
-            says you review each one. Accepting adds the athlete to that division&apos;s roster (tab 7, Athletes) with the
+            says you review each one. Accepting adds the athlete to that division&apos;s roster (Athletes, on this tab) with the
             next lot number; declining removes the roster row unless it already has results and emails the athlete.
             Emergency contacts are visible to you only.
           </p>
@@ -102,7 +102,7 @@ export default function RegistrationsSection({
         </div>
       ) : (
         <div className="relative overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="zt-stack-table w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-zt-border text-[10px] font-extrabold uppercase text-zt-muted">
                 <th className="py-2.5 pr-3">Athlete</th>
@@ -127,11 +127,11 @@ export default function RegistrationsSection({
                 return (
                   <React.Fragment key={reg.id}>
                   <tr className="hover:bg-zt-inset/50">
-                    <td className="py-3 pr-3">
+                    <td className="py-3 pr-3" data-wide="">
                       <div className="font-black text-zt-text">{reg.athleteName}</div>
                       <div className="text-[11px] font-semibold text-zt-muted">{reg.email}</div>
                     </td>
-                    <td className="py-3 px-2 text-[11px] font-semibold text-zt-text-2">
+                    <td className="py-3 px-2 text-[11px] font-semibold text-zt-text-2" data-wide="" data-label="Emergency contact">
                       <span className="inline-flex items-center gap-1">
                         <PhoneCall className="w-3 h-3 text-zt-muted" aria-hidden="true" />
                         {reg.emergencyContact || 'not provided'}
@@ -151,7 +151,7 @@ export default function RegistrationsSection({
                         );
                       })()}
                     </td>
-                    <td className="py-3 px-2 font-bold text-zt-text-2 whitespace-nowrap">
+                    <td className="py-3 px-2 font-bold text-zt-text-2 whitespace-nowrap" data-label="Division">
                       {divName}
                       {/* G2-M1: the registration keeps the submitted division; the roster row is where they compete */}
                       {rosterEntry && rosterEntry.divisionId !== reg.divisionId && (
@@ -168,7 +168,7 @@ export default function RegistrationsSection({
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-2 whitespace-nowrap">
+                    <td className="py-3 px-2 whitespace-nowrap" data-label="Status">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
                           className={`text-[10px] font-black uppercase px-2 py-0.5 rounded border ${
@@ -194,7 +194,7 @@ export default function RegistrationsSection({
                         )}
                       </div>
                     </td>
-                    <td className="py-3 px-2 whitespace-nowrap">
+                    <td className="py-3 px-2 whitespace-nowrap" data-wide="" data-label={cards ? 'Waiver / membership' : 'Waiver'}>
                       {reg.waiverAcceptedAt ? (
                         <span className="text-[11px] font-bold text-emerald-400">
                           Signed {reg.waiverAcceptedAt.slice(0, 10)}
@@ -233,7 +233,7 @@ export default function RegistrationsSection({
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-2 whitespace-nowrap">
+                    <td className="py-3 px-2 whitespace-nowrap" data-label="Paid">
                       <span
                         className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
                           reg.paid
@@ -244,10 +244,10 @@ export default function RegistrationsSection({
                         {reg.paid ? 'Paid' : 'Unpaid'}
                       </span>
                     </td>
-                    <td className="py-3 px-2 text-zt-muted font-semibold whitespace-nowrap">
+                    <td className="py-3 px-2 text-zt-muted font-semibold whitespace-nowrap" data-label="Submitted">
                       {reg.createdAt.slice(0, 10)}
                     </td>
-                    <td className="py-3 pl-2 text-right">
+                    <td className="py-3 pl-2 text-right" data-wide="" data-label="Actions">
                       {/* flex-wrap (10/27): three buttons on one line pushed the table past the 1024px editor and hid
                           Decline behind a horizontal scroll; Withdraw drops to a second line when the row is tight. */}
                       <div className="inline-flex flex-wrap justify-end items-center gap-1.5">

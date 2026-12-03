@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth/useAuth';
 import { getSupabase } from '@/lib/auth/supabaseBrowser';
 import { fetchIsAdmin } from '@/lib/website/myGym';
 import { Cap, QueueNotice, keyClass, textLink } from '@/components/website/sheet';
+import AdminBand from '@/components/website/AdminBand';
 import { longIsoDate, stampDateTime } from '@/lib/website/sheetFormat';
 import { externalHost } from '@/lib/website/externalShows';
 
@@ -25,6 +26,7 @@ export default function AdminExternalShowsClient() {
   const [rows, setRows] = useState<QueueRow[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
+  const [tick, setTick] = useState(0);   // bumps after every load, so the band's counts follow the queue
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -35,6 +37,7 @@ export default function AdminExternalShowsClient() {
     const { data, error } = await sb.rpc('zt_admin_external_shows');
     if (error) { setNotice({ text: errText(error), tone: 'warn' }); setRows([]); return; }
     setRows((data as QueueRow[]) ?? []);
+    setTick((n) => n + 1);
   }, [auth.user]);
   useEffect(() => { void load(); }, [load]);
 
@@ -95,10 +98,10 @@ export default function AdminExternalShowsClient() {
   );
 
   return (
-    <div className="max-w-4xl flex flex-col gap-6">
-      {back}
+    <div className="flex flex-col gap-6">
+      <AdminBand active="shows" refresh={tick} />
+      <div className="max-w-4xl flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <Cap as="h2">Admin</Cap>
         <h1 className="text-[28px] font-bold leading-tight text-ink">Show listings queue</h1>
         <p className="text-[15px] text-ink">Shows registered elsewhere, submitted from <Link href="/shows/submit" className={textLink}>List a show</Link>. Open the link, check the date and place, then List or Hide.</p>
       </div>
@@ -115,6 +118,7 @@ export default function AdminExternalShowsClient() {
           <div role="table" className="zt-block grid-cols-[1fr_auto]">{rest.map((r) => <Row key={r.id} r={r} />)}</div>
         )}
       </section>
+      </div>
     </div>
   );
 }

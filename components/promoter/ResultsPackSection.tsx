@@ -54,7 +54,7 @@ export default function ResultsPackSection({ summary, state, onMarkSubmitted }: 
   return (
     <section aria-labelledby="results-pack-heading" className="zt-block">
       <div className="px-5 py-4 sm:px-6 sm:py-5 flex flex-col gap-1">
-        <Cap as="h2" id="results-pack-heading">Federation results pack</Cap>
+        <Cap as="h3" id="results-pack-heading">Federation results pack</Cap>
         <p className="text-[15px] text-ink leading-snug">
           Strongman Corporation asks for results from shows not scored on Iron Podium within {SC_RESULTS_WINDOW_DAYS} days, by email to{' '}
           <span className="font-bold">{SC_RESULTS_EMAIL}</span> or as a live link that stays viewable for a year. Both are here.

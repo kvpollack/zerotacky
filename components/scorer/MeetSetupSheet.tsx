@@ -119,19 +119,54 @@ export type MeetSetupSheetProps = {
   // Promoter editor host (meet-editor swap, 11/3): the website's PromoterMeetDetailClient renders the five sections
   // below one per tab. 'promoter' hides the scorer-only parts of Meet Details (demo toggle, cloud sync, theme, reset:
   // the Listing tab and the dashboard own those), onEditingChange / closeFormSignal let its dirty bar track an open
-  // EventForm draft, and sectionNumbers overrides the step numbers in the headers (its Athletes tab is 7, not 5).
+  // EventForm draft, and sectionNumbers overrides the step numbers in the headers. UI group E (12/2, S15): the editor
+  // stacks Meet, Divisions, Events and Stations on one Setup tab and keeps Athletes inside Entries, so it passes null
+  // for each: the title is then a sub-heading with no number, and a line that pointed at "step 4" names the section.
   host?: 'scorer' | 'promoter';
   /** BLD-01: true once results are submitted; the slug field is read-only (the server trigger refuses the change too). */
   slugLocked?: boolean;
   onEditingChange?: (open: boolean) => void;
   closeFormSignal?: number;
-  sectionNumbers?: Partial<Record<SetupSectionId, number>>;
+  sectionNumbers?: Partial<Record<SetupSectionId, number | null>>;
 };
 
-const stepNo = (p: MeetSetupSheetProps, id: SetupSectionId) => p.sectionNumbers?.[id] ?? SETUP_SECTIONS.find((s) => s.id === id)!.n;
-// UI group D (12/2, S14): in the website's meet editor the numbered title of a tab is a real heading, one tier for all
-// eight tabs. The scorer keeps the 12 px row.
-const headAs = (p: MeetSetupSheetProps): 'h2' | undefined => (p.host === 'promoter' ? 'h2' : undefined);
+const stepNo = (p: MeetSetupSheetProps, id: SetupSectionId): number | null => {
+  const over = p.sectionNumbers?.[id];
+  return over === null ? null : over ?? SETUP_SECTIONS.find((s) => s.id === id)!.n;
+};
+/** How a line points at another section: "step 4" in the scorer, the section's name where there are no numbers. */
+const stepRef = (p: MeetSetupSheetProps, id: SetupSectionId, name: string) => { const n = stepNo(p, id); return n === null ? name : `step ${n}`; };
+// The five section titles below are written out twice on purpose. With a step number the JSX is exactly what the scorer
+// has always rendered, text node for text node ("2" | ". Divisions (" | "4" | ")"). Building the title as one string
+// changed the antialiasing of a few glyphs in the scorer (shots/sc_pix.py, 12 of 44 screens, 12/2), and the scorer
+// stays pixel for pixel. The same goes for the two lines that say "step 4" and "step 2".
+// UI group D (12/2, S14): in the website's meet editor the numbered title of a tab is a real heading. UI group E (S15):
+// an unnumbered section inside a tab is one tier down. The scorer keeps the 12 px row.
+const headAs = (p: MeetSetupSheetProps, id: SetupSectionId): 'h2' | 'h3' | undefined => (p.host === 'promoter' ? (stepNo(p, id) === null ? 'h3' : 'h2') : undefined);
+
+/** The explain lines under a strip of keys. The scorer prints one per option, the chosen one in ink, after the lead
+ *  line. The website's meet editor (UI group E, S15) prints the chosen option's line and keeps the rest one tap away,
+ *  so the Setup tab is fields first and reading second. Nothing is dropped. */
+function OptionNotes<T extends string>({ host, options, value, lead }: {
+  host: 'scorer' | 'promoter'; options: ReadonlyArray<{ value: T; label: string; explain: string }>; value: T | null | undefined; lead?: React.ReactNode;
+}) {
+  const line = (o: { value: T; label: string; explain: string }, ink: boolean) => <Note key={o.value} className={ink ? 'text-ink' : ''}><strong>{o.label}:</strong> {o.explain}</Note>;
+  if (host !== 'promoter') return <>{lead}{options.map((o) => line(o, value === o.value))}</>;
+  const chosen = options.find((o) => o.value === value);
+  const rest = options.filter((o) => o.value !== value);
+  return (
+    <>
+      {chosen && line(chosen, true)}
+      {(rest.length > 0 || lead) && (
+        <details className="zt-more-help">
+          <summary>{chosen ? 'The other choices' : 'What the choices mean'}</summary>
+          {lead}
+          {rest.map((o) => line(o, false))}
+        </details>
+      )}
+    </>
+  );
+}
 
 // The five build sections, for the promoter editor (host='promoter'). The scorer keeps rendering them through the default export.
 export { MeetDetails as SheetMeetDetails, Divisions as SheetDivisions, Events as SheetEvents, Stations as SheetStations, Athletes as SheetAthletes };
@@ -218,7 +253,7 @@ function MeetDetails(props: MeetSetupSheetProps) {
 
   return (
     <>
-      <Sec as={headAs(props)} right={isDemo ? 'This is a demo meet' : 'This is a real meet'}>{stepNo(props, 'meet')}. Meet Details &amp; Rules</Sec>
+      <Sec as={headAs(props, 'meet')} right={isDemo ? 'This is a demo meet' : 'This is a real meet'}>{stepNo(props, 'meet') === null ? <>Meet Details &amp; Rules</> : <>{stepNo(props, 'meet')}. Meet Details &amp; Rules</>}</Sec>
       <Form>
         <Field label="Meet Name" wide>
           <TextInput type="text" value={meet.name} onChange={(e) => handleNameChange(e.target.value)} placeholder="e.g. Keystone Open 2026" />
@@ -282,7 +317,10 @@ function MeetDetails(props: MeetSetupSheetProps) {
           </fieldset>
           {unitsLocked
             ? <Note id="units-locked-why" className="text-ink">Locked: this meet has results. Weights and marks stay in {units === 'metric' ? 'kilograms and meters' : 'pounds and feet'}.</Note>
-            : <Note>Every weight, course and mark in this meet is typed in these units. Switching converts nothing: it resets the plate inventory and clears every stored weight, course and rising-bar step so they are re-entered in the new unit.</Note>}
+            : host === 'promoter'
+              // UI group E (S15): the one note on this tab that warns of a loss stays in view, in red
+              ? <p data-destructive="" className="zt-field-note text-[10px] leading-snug normal-case mt-1 font-bold text-redpen">Switching units clears every stored weight, course and rising-bar step and resets the plate inventory. Nothing is converted.</p>
+              : <Note>Every weight, course and mark in this meet is typed in these units. Switching converts nothing: it resets the plate inventory and clears every stored weight, course and rising-bar step so they are re-entered in the new unit.</Note>}
           {pendingUnits && flipPlan && (
             <div role="alertdialog" aria-labelledby="units-flip-title" className="mt-2 border-2 border-ink p-2" data-testid="units-flip-confirm">
               <p id="units-flip-title" className="text-[12px] font-bold text-ink">Switch to {weightUnitWord(pendingUnits)} and {distanceUnitWord(pendingUnits)}? These {weightUnit(units)} numbers are cleared, not converted:</p>
@@ -303,9 +341,7 @@ function MeetDetails(props: MeetSetupSheetProps) {
               Callouts and fixed-implement text may still name the old unit.
             </p>
           )}
-          {UNITS_KEY_OPTIONS.map(({ value, label, explain }) => (
-            <Note key={value} className={units === value ? 'text-ink' : ''}><strong>{label}:</strong> {explain}</Note>
-          ))}
+          <OptionNotes host={host} options={UNITS_KEY_OPTIONS} value={units} />
         </div>
         <div className="col-span-full px-2 py-1.5">
           <span className={`zt-field-label block text-[9px] mb-1 ${CAP}`}>Division format</span>
@@ -314,25 +350,17 @@ function MeetDetails(props: MeetSetupSheetProps) {
           </fieldset>
           {props.serverConfig && <Note className="text-ink">{SERVER_CONFIG_NOTE}</Note>}
           {!meet.divisionFormat && <Note className="text-ink">Not set yet. Until you pick one, the public show page guesses from the division names.</Note>}
-          {DIVISION_FORMAT_OPTIONS.map(({ value, label, explain }) => (
-            <Note key={value} className={meet.divisionFormat === value ? 'text-ink' : ''}><strong>{label}:</strong> {explain}</Note>
-          ))}
+          <OptionNotes host={host} options={DIVISION_FORMAT_OPTIONS} value={meet.divisionFormat ?? null} />
         </div>
         <div className="col-span-full px-2 py-1.5">
           <span className={`zt-field-label block text-[9px] mb-1 ${CAP}`}>Athlete run order</span>
           <KeyGroup ariaLabel="Athlete run order" options={RUN_ORDER_OPTIONS} value={meet.runOrderMethod} onChange={(v) => updateMeetConfig({ runOrderMethod: v as Meet['runOrderMethod'] })} />
-          <Note>The first event on a station runs by lot number. The reverse methods take over once an earlier event on that station has results.</Note>
-          {RUN_ORDER_OPTIONS.map(({ value, label, explain }: { value: string; label: string; explain: string }) => (
-            <Note key={value} className={meet.runOrderMethod === value ? 'text-ink' : ''}><strong>{label}:</strong> {explain}</Note>
-          ))}
+          <OptionNotes host={host} options={RUN_ORDER_OPTIONS as ReadonlyArray<{ value: string; label: string; explain: string }>} value={meet.runOrderMethod} lead={<Note>The first event on a station runs by lot number. The reverse methods take over once an earlier event on that station has results.</Note>} />
         </div>
         <div className="col-span-full px-2 py-1.5">
           <span className={`zt-field-label block text-[9px] mb-1 ${CAP}`}>Overall Podium Tiebreaker</span>
           <KeyGroup ariaLabel="Overall Podium Tiebreaker" options={TIEBREAK_OPTIONS} value={meet.tiebreakerRule} onChange={(v) => updateMeetConfig({ tiebreakerRule: v as Meet['tiebreakerRule'] })} />
-          <Note>Used only when two athletes finish on the same total points.</Note>
-          {TIEBREAK_OPTIONS.map(({ value, label, explain }: { value: string; label: string; explain: string }) => (
-            <Note key={value} className={meet.tiebreakerRule === value ? 'text-ink' : ''}><strong>{label}:</strong> {explain}</Note>
-          ))}
+          <OptionNotes host={host} options={TIEBREAK_OPTIONS as ReadonlyArray<{ value: string; label: string; explain: string }>} value={meet.tiebreakerRule} lead={<Note>Used only when two athletes finish on the same total points.</Note>} />
         </div>
         <div className="col-span-full px-2 py-1.5">
           <span className={`zt-field-label block text-[9px] mb-1 ${CAP}`}>Available Gym Plates (Tap to Enable/Disable)</span>
@@ -436,7 +464,7 @@ function Divisions(props: MeetSetupSheetProps) {
 
   return (
     <>
-      <Sec as={headAs(props)} right={`Stations are assigned in step ${stepNo(props, 'stations')}`}>{stepNo(props, 'divisions')}. Divisions ({sortedDivisions.length})</Sec>
+      <Sec as={headAs(props, 'divisions')} right={stepNo(props, 'stations') === null ? 'Stations are assigned in the Stations section' : `Stations are assigned in step ${stepNo(props, 'stations')}`}>{stepNo(props, 'divisions') === null ? <>Divisions ({sortedDivisions.length})</> : <>{stepNo(props, 'divisions')}. Divisions ({sortedDivisions.length})</>}</Sec>
       {weightClasses && <Note className="!mt-0">Standard weight classes: the cap is the heaviest bodyweight allowed, in kg (20 to 300). Leave it blank for an open or unlimited class.</Note>}
       {props.serverConfig && <Note className="!mt-0 text-ink">{SERVER_CONFIG_NOTE}</Note>}
       {sortedDivisions.some((d) => (d.teamSize ?? 1) > 1) && <Note className="!mt-0">Team divisions: each teammate registers and pays on their own, then they form the team (start one, join by code, or get matched). The team scores as one athlete.</Note>}
@@ -468,14 +496,18 @@ function Divisions(props: MeetSetupSheetProps) {
                       {[2, 3, 4, 5, 6].map((n) => <option key={n} value={String(n)}>Team of {n}</option>)}
                     </Select>
                   </C>
-                  <C className="text-[10px] whitespace-nowrap flex-col !items-end justify-center leading-tight" title="Station (set in step 4)">
+                  <C className="text-[10px] whitespace-nowrap flex-col !items-end justify-center leading-tight" title={`Station (set in ${stepRef(props, 'stations', 'the Stations section')})`}>
                     <span className={invalidStation ? 'text-redpen font-bold' : CAP}>{stationLabel(div.flight)}</span>
                     <span className={CAP}>{divAthletes.length} {(div.teamSize ?? 1) > 1 ? (divAthletes.length === 1 ? 'team' : 'teams') : 'ath'}</span>
                   </C>
                   <IconKey red={isArmed} onClick={() => setArmedDeleteId(isArmed ? null : div.id)} aria-label={`Remove ${div.name}`}><X /></IconKey>
                 </Line>
                 {invalidStation && (
-                  <Line cols="1fr"><div className="px-2 py-1 text-[11px] font-bold text-redpen">Station &ldquo;{div.flight}&rdquo; was removed; pick a station in step 4 or this division shows under &ldquo;All&rdquo; only.</div></Line>
+                  <Line cols="1fr"><div className="px-2 py-1 text-[11px] font-bold text-redpen">
+                    {stepNo(props, 'stations') === null
+                      ? <>Station &ldquo;{div.flight}&rdquo; was removed; pick a station in the Stations section or this division shows under &ldquo;All&rdquo; only.</>
+                      : <>Station &ldquo;{div.flight}&rdquo; was removed; pick a station in step 4 or this division shows under &ldquo;All&rdquo; only.</>}
+                  </div></Line>
                 )}
                 {isArmed && (
                   <ConfirmLine text={<>Remove <strong>{div.name}</strong> ({plural(divAthletes.length, 'athlete')}, {plural(divResultCount, 'score')})?</>}>
@@ -503,7 +535,10 @@ function Divisions(props: MeetSetupSheetProps) {
         </div>
       )}
       <form onSubmit={handleAddDivision} className="grid grid-cols-[1fr_auto] gap-2">
-        <TextInput type="text" placeholder={weightClasses ? "New weight class (e.g. Men's Open 105kg)..." : 'New division or group (e.g. Novice Women, Group 2)...'} value={newDivName} onChange={(e) => setNewDivName(e.target.value)} className="!border-2 !border-rule !min-h-[40px]" />
+        <TextInput type="text" placeholder={props.host === 'promoter'
+          // UI group E: on the website a placeholder names the field, then gives an example (group A, S2). The scorer keeps its own.
+          ? (weightClasses ? "New weight class, e.g. Men's Open 105kg" : 'New division, e.g. Novice Women')
+          : (weightClasses ? "New weight class (e.g. Men's Open 105kg)..." : 'New division or group (e.g. Novice Women, Group 2)...')} value={newDivName} onChange={(e) => setNewDivName(e.target.value)} className="!border-2 !border-rule !min-h-[40px]" />
         <Key variant="pen" type="submit">+ Add</Key>
       </form>
     </>
@@ -562,7 +597,7 @@ function Events(props: MeetSetupSheetProps) {
 
   return (
     <>
-      <Sec as={headAs(props)}>{stepNo(props, 'events')}. Events ({sortedEvents.length})</Sec>
+      <Sec as={headAs(props, 'events')}>{stepNo(props, 'events') === null ? <>Events ({sortedEvents.length})</> : <>{stepNo(props, 'events')}. Events ({sortedEvents.length})</>}</Sec>
       <Key variant={editingId === 'NEW' ? 'ink' : 'pen'} onClick={() => setEditingId(editingId === 'NEW' ? null : 'NEW')}>+ Add Event</Key>
       {editingId === 'NEW' && (
         <div className="border-2 border-rule p-2">
@@ -645,7 +680,7 @@ function Stations(props: MeetSetupSheetProps) {
 
   return (
     <>
-      <Sec as={headAs(props)} right="Min 1 station">{stepNo(props, 'stations')}. Stations &amp; Floor Plan ({stations.length})</Sec>
+      <Sec as={headAs(props, 'stations')} right="Min 1 station">{stepNo(props, 'stations') === null ? <>Stations &amp; Floor Plan ({stations.length})</> : <>{stepNo(props, 'stations')}. Stations &amp; Floor Plan ({stations.length})</>}</Sec>
       <Note className="!mt-0">
         A station is one set of implements running its own order. Divisions on the same station run back to back; two
         stations run at the same time in different parts of the gym. Most promoters decide this after sign-ups close, and a small meet is fine on one station.
@@ -671,13 +706,13 @@ function Stations(props: MeetSetupSheetProps) {
         })}
       </div>
       <form onSubmit={handleAddStation} className="grid grid-cols-[1fr_auto] gap-2">
-        <TextInput type="text" placeholder={`New station label (e.g. Station ${stations.length + 1})...`} value={newStationLabel} onChange={(e) => setNewStationLabel(e.target.value)} className="!border-2 !border-rule !min-h-[40px]" />
+        <TextInput type="text" placeholder={props.host === 'promoter' ? `New station, e.g. Station ${stations.length + 1}` : `New station label (e.g. Station ${stations.length + 1})...`} value={newStationLabel} onChange={(e) => setNewStationLabel(e.target.value)} className="!border-2 !border-rule !min-h-[40px]" />
         <Key type="submit">+ Add Station</Key>
       </form>
 
       <Sec right={unassigned.length > 0 ? <span className="text-redpen font-bold">{unassigned.length} unassigned</span> : undefined}>Assign divisions to stations</Sec>
       {sortedDivisions.length === 0 ? (
-        <Empty>Add your divisions in step 2 first. Each one gets a station here.</Empty>
+        <Empty>{stepNo(props, 'divisions') === null ? 'Add your divisions in the Divisions section first. Each one gets a station here.' : 'Add your divisions in step 2 first. Each one gets a station here.'}</Empty>
       ) : (
         <div className="zt-block grid-cols-1">
           {sortedDivisions.map((div) => {
@@ -828,7 +863,7 @@ function Athletes(props: MeetSetupSheetProps) {
 
   return (
     <>
-      <Sec as={headAs(props)}>{stepNo(props, 'athletes')}. Athletes ({athletes.length})</Sec>
+      <Sec as={headAs(props, 'athletes')}>{stepNo(props, 'athletes') === null ? <>Athletes ({athletes.length})</> : <>{stepNo(props, 'athletes')}. Athletes ({athletes.length})</>}</Sec>
       {sortedDivisions.length === 0 ? (
         <Empty>Add at least one division above before adding athletes.</Empty>
       ) : (

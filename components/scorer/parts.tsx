@@ -25,11 +25,14 @@ export function Row({ children, className = '', cols = 2 }: { children: React.Re
 }
 
 /** Section heading row: bold left, muted right. `as="h2"` (the website's meet editor, UI group D S14) makes the title a
- *  real heading in the one tab-heading tier; the `zt-*` hooks are inert off the website. */
-export function Sec({ children, right, className = '', id, as }: { children: React.ReactNode; right?: React.ReactNode; className?: string; id?: string; as?: 'h2' }) {
+ *  real heading in the one tab-heading tier; `as="h3"` (UI group E S15) is a section inside a tab, one tier down. The
+ *  `zt-*` hooks are inert off the website. */
+export function Sec({ children, right, className = '', id, as }: { children: React.ReactNode; right?: React.ReactNode; className?: string; id?: string; as?: 'h2' | 'h3' }) {
   const title = as === 'h2'
     ? <h2 className="zt-tab-head min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{children}</h2>
-    : <span className="zt-sec-title min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{children}</span>;
+    : as === 'h3'
+      ? <h3 className="zt-sub-head min-w-0">{children}</h3>
+      : <span className="zt-sec-title min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{children}</span>;
   return (
     <div id={id} className={`zt-sec flex items-baseline justify-between gap-2 px-0.5 text-[12px] font-bold ${className}`}>
       {title}

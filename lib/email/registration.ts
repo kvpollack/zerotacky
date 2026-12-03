@@ -145,8 +145,8 @@ export function promoterNoticeEmail(p: RegistrationEmailPayload, siteUrl: string
     ],
     paragraphs: [
       p.status === 'accepted'
-        ? 'Nothing to do unless you want to decline: that is on the Registrations tab, and it emails the athlete. Switch new entries to "I review each one" on the Listing tab if you would rather approve them yourself.'
-        : 'Accept or decline from the Registrations tab. Accepting adds the athlete to the roster and emails them; declining emails them too.',
+        ? 'Nothing to do unless you want to decline: that is under Registrations on the Entries tab, and it emails the athlete. Switch new entries to "I review each one" on the Listing tab if you would rather approve them yourself.'
+        : 'Accept or decline under Registrations on the Entries tab. Accepting adds the athlete to the roster and emails them; declining emails them too.',
     ],
     cta: { label: 'Open Registrations', url: dashUrl },
     footerNote: 'You received this because you own a show on ZeroTacky that takes registrations.',

@@ -5,6 +5,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Cap, keyClass, textLink } from '@/components/website/sheet';
+import AdminBand from '@/components/website/AdminBand';
 import { getSupabase } from '@/lib/auth/supabaseBrowser';
 import { fetchIsAdmin } from '@/lib/website/myGym';
 import { formatShowDate } from '@/lib/website/showHistory';
@@ -34,6 +35,7 @@ export default function AdminArchiveClient() {
   const [rows, setRows] = useState<AdminArchiveLink[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);   // bumps after every load, so the band's counts follow the queue
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -41,6 +43,7 @@ export default function AdminArchiveClient() {
     const ok = await fetchIsAdmin(sb); setIsAdmin(ok);
     if (!ok) return;
     try { setRows(await fetchAdminArchiveLinks(sb)); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    setTick((n) => n + 1);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -55,9 +58,10 @@ export default function AdminArchiveClient() {
   if (!isAdmin) return <p className={NOTE}>This page is for ZeroTacky admins. <Link href="/website/account" className={textLink}>Back to your account</Link>.</p>;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
+      <AdminBand active="archive" refresh={tick} />
+      <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <Cap as="span">Admin</Cap>
         <h1 className="text-[28px] font-bold leading-tight text-ink">Archive name requests</h1>
         <p className={`${NOTE} max-w-2xl`}>Approve attaches the archive name to the account and puts its competitions on their athlete page. One owner per name.</p>
       </div>
@@ -85,6 +89,7 @@ export default function AdminArchiveClient() {
           ))}
         </ul>
       )}
+      </div>
     </div>
   );
 }

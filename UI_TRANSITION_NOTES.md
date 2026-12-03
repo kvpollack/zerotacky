@@ -2094,7 +2094,8 @@ Known:
 - Seven of the thirteen colour presets are refused by the no-lift-red rule for red-green colour-blind eyes (every
   gold, orange and yellow, Gym Chalk and Warm Pavement) and draw the slots in ink. That was true before this group;
   the one-line warning makes it visible. For a gold or orange the nearest passing hue is a pink, which is what the
-  fix key offers. The presets or the rule need a decision.
+  fix key offered. Kurt 12/2: the rule stays as it is, and the key is offered only when the passing colour is in the
+  same family (built in group E, below).
 - The event form's own "Save Event" key stays: it commits the form into the working copy, and the bar says so while
   the form is open.
 - The saved time on a meet is the server's `updatedAt`, so a desk write (check-in, weigh-in) moves it too.
@@ -2105,3 +2106,102 @@ guards; `test/groupA.test.mjs` accepts the bar's own reason line for a Save key 
 exit 0. Group A probe rerun (`pa_probe.py afterD`): all six counts 0. Group B (`pb_probe.py afterD`) and group C
 (`pc_probe.py afterD`) reruns: ALL PASS. `mobile_width.py` on 19 routes: pass. Contact sheet:
 `Downloads/zt_ui_groupD/contact_sheet.html`.
+
+## UI group E: promoter and admin structure (12/3, migration 063)
+
+Fifth and last group of the part 2 build order (`audits/ui-audit-merged-part2-2026-11-27.md` section 5 E): S9, S11,
+S15, S17, S18, S19, S20, S21, S22, plus two of Kurt's 12/2 decisions on group D (the colour fix key and the phone
+nav). The scorer and judge pad are not changed: `shots/sc_pix.py` compares 44 scorer screens pixel for pixel against
+main, and they are identical.
+
+- **Phone nav in two rows (Kurt 12/2).** Under 640 px the header links are a grid of three columns
+  (`zt-nav-grid` in `WebsiteShell.tsx`), so six links make two rows of three and five make three and two. Before, the
+  row scrolled sideways: 680 px of links in a 370 px box with three links off screen (584 px and two off signed out).
+  After: 370 in 370, none off screen, every link at least 123 by 44 px. The phone header grows from 95 to 140 px; the
+  desktop header is unchanged at 115.
+- **The colour fix key only inside the colour family (Kurt 12/2).** `paintVerdict.safe` is offered only when the
+  nearest passing colour keeps the lightness and strength and its hue is within 20 degrees
+  (`SAME_FAMILY_MAX_TURN` in `lib/theme/promoter.ts`). A gold no longer gets a pink key; it gets the one red line and
+  the slots stay in ink. On a 16-step RGB grid 3,631 of 4,096 colours are refused and none of them gets a key (for
+  3,600 the nearest passing hue is 61 to 90 degrees away); colours just outside the refused band still get one
+  (`#2dd4bf`, `#14b8a6`, `#0d9488`, `#9f1239`).
+- **S9 the account hub.** `components/website/AccountHub.tsx` sits under the name and the password panel: Membership,
+  My Meets and My Gym, each with the one fact that matters (card status, the next meet and the entries waiting on it,
+  the gym and whether it is listed) and its link; an admin also gets the three queue counts. The words come from
+  `lib/website/accountHub.ts`. The first link to My Meets was 3,706 px down the page on a desktop and 4,615 px on a
+  phone; it is now at 407 and 604. The link list at the foot of the page is gone.
+- **S11 My Meets sorted by what needs the promoter.** `lib/promoter/triage.ts`: two groups, Upcoming (a live meet
+  first, then by date, oldest first, so a show whose date has passed leads) and Completed (newest first), each with
+  its count. A row's status line is two or three words in place of three or four, and under it one "Needs you" list:
+  registrations to review, a passed date, registration closing within 7 days, results not marked final, results not
+  sent to a named federation (red after Strongman Corporation's 7 days), results hidden. Overdue items are red, the
+  rest pen. A row with nothing waiting prints no line.
+- **S19 hidden results say so.** A completed, unlisted show whose results are not marked as sent has no show page
+  (the 037 rule, kept). Its row now says "Results hidden: unlisted" with a List show key; the notice that follows
+  names the public address and carries Undo.
+- **S15 five tabs in the meet editor.** Setup, Listing, Entries, Meet Day, Results (`EDITOR_TABS`); Results appears
+  once a result exists, so a new meet has four. Setup stacks Meet, Divisions, Events and Stations under one heading
+  with a jump row; Entries has three segments (Registrations, Athletes, Email); Meet Day has three (Check-in desk,
+  Staff, Codes & links). Every tab still opens with one numbered `h2`; the parts inside are `h3` (the shared stats strip's hidden heading takes `headingAs`, `h2` on the public pages). The scorer's Setup
+  sheet keeps its own five numbered sections: `MeetSetupSheet` takes `sectionNumbers`, and the promoter host passes
+  none. Option explanations on the promoter host fold into "More about these options". The red Delete Meet block is
+  under Meet Day, Codes & links. The join page, the registration email, How it works and the first-show guide name
+  the new tabs.
+- **S17 editor tables on a phone.** The registrations table and the check-in desk were 776 to 1,038 px wide in a 304
+  px box with six or seven columns off screen. Under 640 px each row now stacks as a two-column grid with a caps
+  label on every cell (`zt-stack-table`, `data-label`); nothing is off screen. Desktop is unchanged.
+- **S18 a Results tab.** The federation results pack moved here from Meet Day, over the same five numbers and podiums
+  the show page and the post-meet report draw (`lib/promoter/editorResults.ts` feeds the shared `ResultsBlocks`). A
+  state line says whether the placings are final and who can see them.
+- **S20 import.** The 25 row keys are outline keys; the one pen key is the confirm step. Arriving from My Gym
+  (`?gym=`) a band names the gym before a row is picked.
+- **S21 one admin band.** `components/website/AdminBand.tsx` on the three queues: Claims, Shows, Archive with their
+  counts (`lib/website/adminCounts.ts`) and Account. 48 px on a desktop, 92 px on a phone. The "ADMIN" eyebrows and
+  the separate back links are gone.
+- **S22 the claims queue has a way back.** Remove listing is a red outline key alone at the right of the row.
+  Migration `063_claims_decided.sql` adds `gym_claim_decisions` and has the four admin functions write a row per
+  decision; the page lists "Decided, last 7 days" with Undo for reject, handled, dismiss and remove. An approval is
+  listed with no Undo: the new owner has been emailed and may have edited the listing. The page reads a database
+  without 063 as "no decided list", so the code is safe to deploy before the migration; the list and Undo appear once
+  it runs.
+
+Probe: `~/.aki/tmp/zt/shots/pe_probe.py <tag>` then `compare before after` (home, gyms, account, dashboard, three
+meets' editor tabs and segments, My Gym, import, the admin queues; 1440 and 390 px; 60 page states before, 72 after).
+The full comparison is `Downloads/zt_ui_groupE/probe_compare.txt`. `pe_compare.py` was written after the baseline was
+captured; the baseline capture itself was not changed.
+
+Browser checks beyond the probe, on staging data:
+- `shots/pe_decided.py`: reject the pending claim, read the decided row and its 48 px Undo, reload, undo, read the
+  row back in the queue. 8 of 8 pass; the two test rows were deleted from `gym_claim_decisions`.
+- `shots/pe_listshow.py`: list DRY RUN 2 from its hidden-results line, read the notice and the public page, undo,
+  reload. 8 of 8 pass (the public page answers 200 while listed and 404 after Undo); the
+  meet ends unlisted as it started, with its last-saved time moved to today.
+
+Known:
+- A phone's check-in desk is taller: 15 athletes stack to 8,033 px where the clipped table took 5,719.
+- The phone header is 45 px taller on every public page.
+- An approval cannot be undone from the page, and a claim closed by an owner invite (052) is not an admin decision
+  and is not logged.
+- The Results tab reads the last saved state, not unsaved edits. An imported show prints no podiums there; it says
+  whose placings they are.
+- The four screenshots in the first-show guide (`/guide/*.png`) still show the eight-tab bar.
+- Group A's probe opens each meet's first tab, which is now the stacked Setup tab, so it reaches what used to sit on
+  the Divisions, Events and Stations tabs. Two placeholders it met there are fixed on the promoter host ("New
+  division, e.g. Novice Women", "New station, e.g. Station 3"). It also met the end-of-list reorder arrows (the first
+  row's Up, the last row's Down: 8 on the Strongfest meet), which are off with no reason line. They are on main
+  today (`shots/pe_preexist.py` and `gc/dis_look.py` read them on the staging preview) and they are not changed; the
+  probe now skips them by their label (`Move ... up|down`, `Run ... earlier|later on ...`). Position is the reason,
+  and a line under every list would add more than it explains. With that the probe reads 0 again.
+- Probes edited for the new tab names after their baselines: `pd_probe.py` (tab list, selectors, dirty-tab ids),
+  `pd_save.py` (selectors). What they measure is unchanged.
+- `pc_rev.py` failed twice inside a long chain (once in a network outage, once straight after the scorer screenshots)
+  and passes run on its own: both meets, FINAL and PROVISIONAL, one read-only lookup each. The join page behaves the
+  same on main's staging preview. The cause of the second failure was not pinned down.
+- Group D's probe row "S10 pages with a colour note and no fix key" reads 2 where it read 0: that is the fix key
+  decision above, not a regression.
+
+Verification on the local build: tsc clean, 1,002 tests (`test/groupE.test.mjs` holds the helpers and the source
+guards), `next build --webpack` exit 0. Reruns against the group D build: group A (`pa_probe.py afterE`) all six
+counts 0; group B (`pb_probe.py afterE`) and group C (`pc_probe.py afterE`) ALL PASS; group D (`pd_probe.py
+afterE`) unchanged but for the row above; `pd_save.py` ALL PASS; `mobile_width.py` on 19 routes: pass. Contact sheet:
+`Downloads/zt_ui_groupE/contact_sheet.html`.

@@ -51,7 +51,7 @@ export const HOW_IT_WORKS_TRACKS: HowTrack[] = [
       },
       {
         title: 'Build the meet',
-        body: 'On My Meets, New Meet asks for a name and a date and opens the meet as eight tabs: details and rules (admin PIN, run order, tiebreaker, gym plates), divisions, stations, events, athletes, listing, registrations and meet day. The phone scorer can build the meet itself under Meet Setup, but listing it and approving registrations happen on My Meets. The first-show guide walks through every tab with pictures.',
+        body: 'On My Meets, New Meet asks for a name and a date and opens the meet as four tabs: Setup (details and rules, divisions, events, stations), Listing, Entries (registrations and the roster) and Meet Day. A fifth, Results, appears once the meet has scores. The phone scorer can build the meet itself under Meet Setup, but listing it and approving registrations happen on My Meets. The first-show guide walks through every tab with pictures.',
         link: { label: 'Set up your first show', href: '/how-it-works/first-show' },
       },
       {
@@ -61,7 +61,7 @@ export const HOW_IT_WORKS_TRACKS: HowTrack[] = [
       },
       {
         title: 'Approve registrations',
-        body: 'When an athlete registers, their entry appears on your Registrations tab with the division they picked and their signed waiver. Accepting them adds them to the roster for that division. You can also decline, or leave them pending while you sort out numbers.',
+        body: 'When an athlete registers, their entry appears under Registrations on your Entries tab with the division they picked and their signed waiver. Accepting them adds them to the roster for that division. You can also decline, or leave them pending while you sort out numbers.',
       },
       {
         title: 'Hand out the join code on meet day',
@@ -196,7 +196,7 @@ export const HOW_IT_WORKS_FAQ: HowFaq[] = [
   {
     group: 'athletes',
     q: 'How do my results get onto my athlete page?',
-    a: 'Show History lists every show scored on ZeroTacky that you were linked to, with your placing and points, once the promoter marks the results final. Registering through the site links you automatically. If the promoter entered the roster by hand, give them your username and they link you from their Athletes tab. Your page has to be public for the history to show.',
+    a: 'Show History lists every show scored on ZeroTacky that you were linked to, with your placing and points, once the promoter marks the results final. Registering through the site links you automatically. If the promoter entered the roster by hand, give them your username and they link you from Athletes on their Entries tab. Your page has to be public for the history to show.',
   },
   {
     group: 'promoters',
@@ -207,7 +207,7 @@ export const HOW_IT_WORKS_FAQ: HowFaq[] = [
   {
     group: 'promoters',
     q: 'Join code or admin PIN: who gets which?',
-    a: 'Two codes, two jobs. The six-character join code gets a phone into your meet; give it to everyone helping, and to athletes or spectators who want the Next Up list. The admin PIN lets a joined phone score and change the setup; give it to judges and your co-promoters only. The join code is on the Meet Day tab; the PIN is set on the Meet tab.',
+    a: 'Two codes, two jobs. The six-character join code gets a phone into your meet; give it to everyone helping, and to athletes or spectators who want the Next Up list. The admin PIN lets a joined phone score and change the setup; give it to judges and your co-promoters only. The join code is on the Meet Day tab; the PIN is set on the Setup tab.',
   },
   {
     group: 'promoters',
@@ -217,7 +217,7 @@ export const HOW_IT_WORKS_FAQ: HowFaq[] = [
   {
     group: 'promoters',
     q: 'How do athletes get on the roster?',
-    a: 'Two ways, and you can mix them. Open registration on the Listing tab and athletes register from the show page; each entry appears on your Registrations tab and you accept or decline it (Waitlist Only on the Listing tab holds new entries instead). Or type athletes straight into the roster in Meet Setup, which is what most people do for a small show or for day-of entries.',
+    a: 'Two ways, and you can mix them. Open registration on the Listing tab and athletes register from the show page; each entry appears under Registrations on your Entries tab and you accept or decline it (Waitlist Only on the Listing tab holds new entries instead). Or type athletes straight into the roster in Meet Setup, which is what most people do for a small show or for day-of entries.',
   },
   {
     group: 'promoters',

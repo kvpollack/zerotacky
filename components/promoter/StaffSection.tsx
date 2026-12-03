@@ -117,7 +117,7 @@ export default function StaffSection({ meetName, meetDate, listing, stations, di
     <section aria-labelledby="staff-heading" className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zt-border pb-3">
         <div>
-          <h2 id="staff-heading" className="zt-sub-head">Staff &amp; Judges</h2>
+          <h3 id="staff-heading" className="zt-sub-head">Staff &amp; Judges</h3>
           <p className="text-xs text-zt-muted mt-0.5">
             Who is working the meet and where. Contacts and notes stay private to this editor. Briefing cards print one page per
             station: crew, events in running order with weights, implement and equipment rules, and the judging standards.

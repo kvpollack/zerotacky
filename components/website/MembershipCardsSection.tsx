@@ -85,7 +85,7 @@ export default function MembershipCardsSection({ userId }: { userId: string }) {
   const atMax = list.length >= MAX_CARDS;
 
   return (
-    <section aria-labelledby="cards-heading" className="flex flex-col gap-3">
+    <section id="cards" aria-labelledby="cards-heading" className="flex flex-col gap-3 scroll-mt-28">
       <div className="flex flex-col gap-1">
         <Cap as="span">Federation cards · up to {MAX_CARDS}</Cap>
         <h2 id="cards-heading" className="text-[22px] font-bold leading-tight text-ink">Federation memberships</h2>

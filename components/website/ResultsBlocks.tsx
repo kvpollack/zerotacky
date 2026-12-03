@@ -10,8 +10,9 @@ const NUM = 'font-sheet text-pen';
 const NOTE = 'text-[13px] leading-snug text-ink-muted';
 const place = (p: { place: number; tied: boolean }) => `${p.tied ? 'T' : ''}${p.place}`;
 
-/** The field in five numbers: entered, scored, scratched, divisions, events. */
-export function ResultsStats({ totals, headingId = 'field-heading' }: { totals: MeetReport['totals']; headingId?: string }) {
+/** The field in five numbers: entered, scored, scratched, divisions, events. `headingAs`: the meet editor's Results
+ *  tab already has its one h2, so there the hidden heading is an h3 (UI group E, 12/3). */
+export function ResultsStats({ totals, headingId = 'field-heading', headingAs: Head = 'h2' }: { totals: MeetReport['totals']; headingId?: string; headingAs?: 'h2' | 'h3' }) {
   const cells: [string, number][] = [
     ['Athletes entered', totals.entered],
     ['Scored', totals.scored],
@@ -21,7 +22,7 @@ export function ResultsStats({ totals, headingId = 'field-heading' }: { totals: 
   ];
   return (
     <section aria-labelledby={headingId} className="zt-block grid-cols-2 md:grid-cols-5" data-testid="results-stats">
-      <h2 id={headingId} className="sr-only">The field</h2>
+      <Head id={headingId} className="sr-only">The field</Head>
       {cells.map(([label, n]) => (
         <WebCell key={label} pad="sm" className="min-h-[84px] justify-center gap-1 px-4">
           <Cap>{label}</Cap>

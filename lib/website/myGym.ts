@@ -350,6 +350,43 @@ export async function adminRemoveGym(sb: SupabaseClient, gymId: string): Promise
   if (error) throw error;
 }
 
+// 063 (UI group E, S22): what an admin decided in the last 7 days, newest first, and the way back. `can_undo` is the
+// server's answer: an approval never is (the new owner has been emailed), and neither is a decision whose listing has
+// changed since.
+export type AdminDecisionAction = 'approve' | 'reject' | 'handled' | 'dismiss' | 'remove';
+export interface AdminDecisionRow {
+  id: string; action: AdminDecisionAction; decided_at: string; claim_id: string | null; claim_kind: 'claim' | 'report' | null; claim_name: string | null;
+  gym_id: string; gym_slug: string; gym_name: string; gym_city: string; gym_state: string; gym_status: string; gym_prev_status: string;
+  reopens: number; can_undo: boolean;
+}
+/** Null when the database does not have 063 yet (the function is missing), so the page can leave the list out. */
+export async function fetchAdminDecisions(sb: SupabaseClient): Promise<AdminDecisionRow[] | null> {
+  const { data, error } = await sb.rpc('zt_list_gym_decisions');
+  if (error) {
+    if (error.code === 'PGRST202' || error.code === '42883') return null;
+    throw error;
+  }
+  return (data ?? []) as AdminDecisionRow[];
+}
+export async function adminUndoDecision(sb: SupabaseClient, id: string): Promise<void> {
+  const { error } = await sb.rpc('zt_undo_gym_decision', { p_decision: id });
+  if (error) throw error;
+}
+/** What a decided row says it did, in the queue's own words. A rejected new listing went with its claim. */
+export function decisionLabel(d: Pick<AdminDecisionRow, 'action' | 'gym_prev_status'>): string {
+  if (d.action === 'approve') return d.gym_prev_status === 'pending' ? 'Approved and published' : 'Claim approved';
+  if (d.action === 'reject') return d.gym_prev_status === 'pending' ? 'New listing rejected' : 'Claim rejected';
+  if (d.action === 'handled') return 'Report handled';
+  if (d.action === 'dismiss') return 'Report dismissed';
+  return 'Listing removed';
+}
+/** Why a decided row has no Undo, or null when it has one. */
+export function decisionLocked(d: Pick<AdminDecisionRow, 'action' | 'can_undo' | 'gym_status'>): string | null {
+  if (d.can_undo) return null;
+  if (d.action === 'approve') return 'No undo: the new owner has been emailed.';
+  return d.gym_status === 'removed' ? 'No undo while the listing is removed. Undo the removal first.' : 'No undo: the listing has changed since.';
+}
+
 // Host of the account's confirmed email vs the gym's website host: a hint for the approver, never proof.
 //   match    the mailbox domain is the site's domain (or the site is on a subdomain of it)
 //   related  the mailbox is on a subdomain of the site's domain (mail.gym.com vs gym.com): check by hand

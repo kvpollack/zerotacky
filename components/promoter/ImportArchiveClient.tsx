@@ -12,7 +12,7 @@ import { formatShowDate } from '@/lib/website/showHistory';
 import { sanctionLabel, ARCHIVE_CREDIT } from '@/lib/website/archive';
 import { adoptArchiveCompetition, adoptState, archiveCounts, archivePlace, searchArchiveCompetitions, type ArchiveSearchRow } from '@/lib/website/adoptArchive';
 import HostGymPicker from '@/components/promoter/HostGymPicker';
-import type { HostGymOption } from '@/lib/website/hostGym';
+import { fetchHostGym, type HostGymOption } from '@/lib/website/hostGym';
 
 const H1 = 'text-[28px] sm:text-[34px] font-bold leading-tight text-ink';
 const NOTE = 'text-[13px] leading-snug text-ink-muted';
@@ -39,6 +39,17 @@ export default function ImportArchiveClient({ initialGymId = '' }: { initialGymI
     setSearching(false);
   }, []);
   useEffect(() => { if (auth.user) void search(''); }, [auth.user, search]);
+
+  // UI group E (12/2, S20): arriving from My Gym (`?gym=`) the gym is already chosen; say so before a row is picked.
+  // The name is read once from the directory; a gym that cannot be read leaves the band out and the picker as it was.
+  useEffect(() => {
+    const sb = getSupabase();
+    if (!initialGymId || !sb || !auth.user) return;
+    let live = true;
+    fetchHostGym(sb, initialGymId).then((g) => { if (live && g) setGymName((cur) => cur || g.name); }).catch(() => {});
+    return () => { live = false; };
+  }, [initialGymId, auth.user]);
+  const forGym = initialGymId && gymId === initialGymId && gymName ? gymName : null;
 
   const submitSearch = (e: React.FormEvent) => { e.preventDefault(); setPicked(null); void search(q); };
 
@@ -76,6 +87,13 @@ export default function ImportArchiveClient({ initialGymId = '' }: { initialGymI
         </p>
         <p className={NOTE}>{ARCHIVE_CREDIT.text}</p>
       </div>
+
+      {forGym && (
+        <div data-import-gym="" role="status" className="bg-ink text-sheet flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 sm:px-5 max-w-2xl">
+          <span className="text-[15px] font-bold leading-snug">Importing for {forGym}</span>
+          <span className="text-[13px] leading-snug">The show you import lists it as host. Change it in the next step.</span>
+        </div>
+      )}
 
       <form onSubmit={submitSearch} className="flex flex-col sm:flex-row gap-2 max-w-2xl">
         <label htmlFor="archive-q" className="sr-only">Search the archive by show name, city, state or year</label>
@@ -124,7 +142,8 @@ export default function ImportArchiveClient({ initialGymId = '' }: { initialGymI
                     <span className={NOTE}>{archiveCounts(r)}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {st === 'open' && <button type="button" className={keyClass('pen', SMALL)} onClick={() => setPicked(r)}>Import</button>}
+                    {/* S20: 25 pen keys is no primary. The row key is an outline; the one pen key is the confirm step. */}
+                    {st === 'open' && <button type="button" className={keyClass('line', SMALL)} onClick={() => setPicked(r)}>Import</button>}
                     {st === 'mine' && r.adopted && <Link href={`/promoter/${encodeURIComponent(r.adopted.id)}`} className={keyClass('ink', SMALL)}>Already yours · open</Link>}
                     {st === 'taken' && r.adopted && <Link href={`/shows/${encodeURIComponent(r.adopted.slug)}`} className={`${textLink} text-[13px]`}>Imported by another account</Link>}
                   </div>

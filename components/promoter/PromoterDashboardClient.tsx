@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import AthleteMeetsSection from './AthleteMeetsSection';
 import { Cap, keyClass, textLink } from '@/components/website/sheet';
 import { longIsoDate, venueWithPlace } from '@/lib/website/sheetFormat';
-import { meetStatus } from '@/lib/website/meetStatus';
+import { meetNeeds, summaryStatus, triageMeets } from '@/lib/promoter/triage';
 import { slugify } from '@/lib/meetBuilder';
 import type { PromoterMeetSummary, PromoterUser } from '@/lib/promoter/contract';
 import { isLiveBackend, setFixtureSignedOutForDev, usePromoterApi } from '@/lib/promoter/usePromoterApi';
@@ -36,6 +36,10 @@ export default function PromoterDashboardClient() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);   // R3: a create that landed but could not be read back
+  // UI group E (12/2, S19): the one-tap fix for hidden results lists the show; the notice it leaves can take it back.
+  const [listing, setListing] = useState<string | null>(null);
+  const [listed, setListed] = useState<{ serverId: string; name: string; slug: string } | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -110,6 +114,16 @@ export default function PromoterDashboardClient() {
     setNewSlug('');
     setSlugEdited(false);
     router.push(`/promoter/${res.data.summary.serverId}`);
+  };
+
+  const setListedFlag = async (m: PromoterMeetSummary, on: boolean) => {
+    setListing(m.serverId); setListError(null);
+    const res = await api.updateListing(m.serverId, { isPublicListed: on }, { expectedUpdatedAt: m.updatedAt });
+    setListing(null);
+    if (res.error || !res.data) { setListError(`${m.name}: ${res.error ?? 'the listing could not be changed.'}`); setListed(null); return; }
+    const next = res.data;
+    setMeets((prev) => prev.map((x) => (x.serverId === next.serverId ? next : x)));
+    setListed(on ? { serverId: next.serverId, name: next.name, slug: next.slug } : null);
   };
 
   if (loading) {
@@ -283,6 +297,23 @@ export default function PromoterDashboardClient() {
           </form>
         )}
 
+        {listError && (
+          <div role="alert" className="text-[15px] font-bold text-redpen mb-3">{listError}</div>
+        )}
+        {listed && (
+          <div role="status" className="border-2 border-rule px-3 py-2 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] font-bold text-ink">
+            <span className="min-w-0 break-words">{listed.name} is listed. Its results are public at <Link href={`/shows/${listed.slug}`} className={textLink}>/shows/{listed.slug}</Link> and it is in Find a Show.</span>
+            <button
+              type="button"
+              disabled={listing !== null}
+              onClick={() => { const m = meets.find((x) => x.serverId === listed.serverId); if (m) void setListedFlag(m, false); }}
+              className={keyClass('line', 'min-h-10 px-3.5 text-[12px] disabled:cursor-not-allowed')}
+            >
+              Undo
+            </button>
+          </div>
+        )}
+
         {/* Meets list */}
         {meets.length === 0 ? (
           <div className="zt-block">
@@ -292,28 +323,27 @@ export default function PromoterDashboardClient() {
             </div>
           </div>
         ) : (
+          // UI group E (12/2, S11): triage. What is still ahead comes first, by date; what is over follows, newest
+          // first. Each row says what it is waiting on its promoter for, in pen (red once overdue), and nothing when
+          // it is waiting on nothing. The status is one short phrase instead of four.
+          <div className="flex flex-col gap-6">
+            {(() => {
+              const groups = triageMeets(meets);
+              return ([['Upcoming', groups.upcoming], ['Completed', groups.completed]] as const).filter(([, list]) => list.length > 0).map(([title, list]) => (
+          <div key={title} className="flex flex-col gap-2">
+          <h2 data-meet-group="" className="zt-cap text-[11px] font-medium tracking-[0.08em] uppercase text-ink-muted">{title} · {list.length}</h2>
           <div className="zt-block">
-            {meets.map((m) => {
+            {list.map((m) => {
               // UI group C (12/1, S13): the same status the show page, the register page and the scorer read. It knows
               // the deadline, the cap and the date, so a meet past its deadline no longer reads "Registration Open".
-              const status = meetStatus({
-                date: m.date,
-                competitionStatus: m.listing.competitionStatus,
-                registrationStatus: m.listing.registrationStatus,
-                resultsStatus: m.listing.resultsStatus,
-                registrationDeadline: m.listing.registrationDeadline,
-                athleteCap: m.listing.athleteCap,
-                rosterCount: m.athleteCount,
-              });
-              const listedLabel = m.listing.isPublicListed
-                ? (isLiveBackend() ? 'Listed' : 'Listed (preview)')
-                : (isLiveBackend() ? 'Unlisted' : 'Unlisted (preview)');
-              // S12: registration reads as one short phrase and is left out when it does not apply (an imported or
-              // scored-only meet printed "REGISTRATION N/A"); the place comes from the shared formatter ("Oslo", not
-              // "Oslo,"); the Reg form key shows only while the form takes entries.
-              const statusLine = [status.competition, listedLabel, status.registration && `Registration ${status.registration}`, status.results].filter(Boolean).join(' · ');
+              const status = summaryStatus(m);
+              // S11: one phrase (the same headline a show row prints). Listed is the normal case and goes unsaid;
+              // Unlisted is the exception worth a word. S12: the place comes from the shared formatter; the Reg
+              // form key shows only while the form takes entries.
+              const statusLine = [status.headline, !m.listing.isPublicListed && (isLiveBackend() ? 'Unlisted' : 'Unlisted (preview)')].filter(Boolean).join(' · ');
               const place = venueWithPlace(m.listing.venue);
               const takesEntries = status.takesEntries;
+              const needs = meetNeeds(m);
               return (
                 <article
                   key={m.serverId}
@@ -322,14 +352,43 @@ export default function PromoterDashboardClient() {
                 >
                   <div className="flex flex-col gap-1 min-w-0">
                     <Cap as="span">{statusLine}</Cap>
-                    <h2 className="text-[20px] font-bold leading-tight text-ink lg:truncate">
+                    <h3 className="text-[20px] font-bold leading-tight text-ink lg:truncate">
                       <Link href={`/promoter/${m.serverId}`} className="hover:text-pen no-underline">{m.name}</Link>
-                    </h2>
+                    </h3>
                     <div className="text-[13px] text-ink-muted flex flex-wrap gap-x-3">
                       <span className="text-ink font-bold">{m.date ? longIsoDate(m.date) : 'Date TBD'}</span>
                       <span className="font-mono">/{m.slug}</span>
                       {place && <span>{place}</span>}
                     </div>
+                    {needs.length > 0 && (
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pt-1 text-[14px] font-bold leading-snug">
+                        <Cap as="span">Needs you</Cap>
+                        {/* One item per need, spaced apart rather than dotted: a wrapped line never ends on a separator. */}
+                        <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5 min-w-0">
+                        {needs.map((n) => (
+                          <li key={n.id} className="min-w-0">
+                            {n.id === 'hidden' ? (
+                              // S19: the results of a completed, unlisted show are hidden until it is listed (or its
+                              // results are marked sent). One tap lists it; the notice above can take it back.
+                              <span data-results-hidden="" className="inline-flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                                <span data-needs="" className={n.tone === 'red' ? 'text-redpen' : 'text-pen'}>{n.text}</span>
+                                <button
+                                  type="button"
+                                  disabled={listing !== null}
+                                  onClick={() => void setListedFlag(m, true)}
+                                  className={keyClass('line', 'min-h-11 px-3.5 text-[12px] disabled:cursor-not-allowed')}
+                                >
+                                  {listing === m.serverId ? 'Listing…' : 'List show'}
+                                </button>
+                              </span>
+                            ) : (
+                              <span data-needs="" className={n.tone === 'red' ? 'text-redpen' : 'text-pen'}>{n.text}</span>
+                            )}
+                          </li>
+                        ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
 
                   {/* Counts & actions */}
@@ -348,6 +407,10 @@ export default function PromoterDashboardClient() {
                 </article>
               );
             })}
+          </div>
+          </div>
+              ));
+            })()}
           </div>
         )}
       </section>

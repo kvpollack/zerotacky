@@ -176,7 +176,7 @@ export default function JoinClient() {
               </button>
               {pinError && <div role="alert" className="text-[13px] font-bold text-ink">{pinError}</div>}
               <p className={note}>
-                The promoter sets the PIN on the Meet tab of their meet. It is checked on the server and remembered on this phone for this meet.
+                The promoter sets the PIN on the Setup tab of their meet. It is checked on the server and remembered on this phone for this meet.
               </p>
               <button type="button" onClick={() => setPinRole(null)} className={`${textLink} self-start text-[13px]`}>Pick a different role</button>
             </form>

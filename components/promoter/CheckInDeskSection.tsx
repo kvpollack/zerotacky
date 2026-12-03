@@ -131,7 +131,7 @@ export default function CheckInDeskSection({
     <section aria-labelledby="desk-heading" className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zt-border pb-3">
         <div>
-          <h2 id="desk-heading" className="zt-sub-head">Check-in &amp; Weigh-in Desk</h2>
+          <h3 id="desk-heading" className="zt-sub-head">Check-in &amp; Weigh-in Desk</h3>
           <p className="text-xs text-zt-muted mt-0.5">
             Tick athletes in as they arrive, type the scale reading, and the desk flags anyone over their division cap.
             A kg weigh-in also fills the roster bodyweight. Reclass moves an athlete to another division (before any result).
@@ -216,10 +216,10 @@ export default function CheckInDeskSection({
       )}
 
       {rows.length === 0 ? (
-        <p className="text-xs text-zt-muted">No active athletes on the roster yet. Accept registrations or add athletes on the Athletes tab.</p>
+        <p className="text-xs text-zt-muted">No active athletes on the roster yet. Accept registrations or add athletes under Athletes on the Entries tab.</p>
       ) : (
         <div className="relative overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table data-desk="" className="zt-stack-table w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-zt-border text-[10px] font-extrabold uppercase text-zt-muted">
                 <th className="py-2.5 pr-3">Athlete</th>
@@ -241,11 +241,11 @@ export default function CheckInDeskSection({
                 const disabled = Boolean(blockedReason);
                 return (
                   <tr key={a.id} className={`hover:bg-zt-inset/50 ${row?.checkedInAt ? '' : 'opacity-90'}`}>
-                    <td className="py-2.5 pr-3">
+                    <td className="py-2.5 pr-3" data-wide="" data-desk-row="">
                       <div className="font-bold text-zt-text">{a.name}</div>
                       <div className="text-[10px] text-zt-muted">Lot {a.lotNumber}{reg ? '' : ' · hand-added'}</div>
                     </td>
-                    <td className="py-2.5 px-2">
+                    <td className="py-2.5 px-2" data-wide="" data-label="Division">
                       <select
                         aria-label={`Division for ${a.name}`}
                         value={a.divisionId}
@@ -259,7 +259,7 @@ export default function CheckInDeskSection({
                         {divisionsSorted.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                       </select>
                     </td>
-                    <td className="py-2.5 px-2">
+                    <td className="py-2.5 px-2" data-label="Checked in">
                       <button
                         type="button"
                         disabled={disabled || busy === `c-${a.id}`}
@@ -270,7 +270,7 @@ export default function CheckInDeskSection({
                         {row?.checkedInAt ? `In ${clock(row.checkedInAt)}` : 'Check in'}
                       </button>
                     </td>
-                    <td className="py-2.5 px-2">
+                    <td className="py-2.5 px-2" data-label="Bodyweight">
                       <div className="flex items-center gap-1.5">
                         <input
                           type="text"
@@ -289,7 +289,7 @@ export default function CheckInDeskSection({
                         </span>
                       </div>
                     </td>
-                    <td className="py-2.5 px-2">
+                    <td className="py-2.5 px-2" data-label="Class">
                       {check.status === 'over' ? (
                         <span className={`${CHIP} bg-zt-danger/15 text-zt-danger-text border border-zt-danger`}>Over by {formatKg(check.overByKg)}</span>
                       ) : check.status === 'ok' ? (
@@ -300,7 +300,7 @@ export default function CheckInDeskSection({
                         <span className="text-[10px] text-zt-muted">No cap</span>
                       )}
                     </td>
-                    <td className="py-2.5 px-2">
+                    <td className="py-2.5 px-2" data-label="Waiver">
                       {reg?.waiverAcceptedAt ? (
                         <span className={`${CHIP} bg-emerald-500/15 text-emerald-300`} title={reg.waiverAcceptedAt}>Online</span>
                       ) : (
@@ -315,7 +315,7 @@ export default function CheckInDeskSection({
                         </button>
                       )}
                     </td>
-                    <td className="py-2.5 px-2">
+                    <td className="py-2.5 px-2" data-label="Card">
                       <div className="flex flex-col gap-1">
                         {bestCard && (
                           <span className={`${CHIP} ${cardStatus(bestCard.expiresOn, todayIso) === 'expired' ? 'bg-zt-danger/15 text-zt-danger-text' : 'bg-zt-inset text-zt-text-2'}`}>
@@ -333,14 +333,14 @@ export default function CheckInDeskSection({
                         </button>
                       </div>
                     </td>
-                    <td className="py-2.5 px-2">
+                    <td className="py-2.5 px-2" data-label="Paid">
                       {reg ? (
                         <span className={`${CHIP} ${reg.paid ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-200'}`}>{reg.paid ? 'Paid' : 'Unpaid'}</span>
                       ) : (
                         <span className="text-[10px] text-zt-muted">n/a</span>
                       )}
                     </td>
-                    <td className="py-2.5 pl-2">
+                    <td className="py-2.5 pl-2" data-wide="" data-label="Note">
                       <input
                         type="text"
                         maxLength={120}

@@ -152,10 +152,16 @@ describe('S13 one status function: results, rows, chips, scorer', () => {
     assert.equal(MS.scorerRevWord(undefined, true), 'Locked');
   });
   test('every surface reads the one function, and the three old mappers are gone', () => {
-    for (const f of ['components/promoter/PromoterDashboardClient.tsx', 'components/promoter/PromoterMeetDetailClient.tsx', 'components/register/RegisterClient.tsx',
+    for (const f of ['components/promoter/PromoterMeetDetailClient.tsx', 'components/register/RegisterClient.tsx',
       'components/website/ShowDetailClient.tsx']) {
       assert.ok(/import \{[^}]*\bmeetStatus\b[^}]*\} from '@\/lib\/website\/meetStatus'/.test(read(f)), `${f} imports meetStatus`);
     }
+    // UI group E (12/2, S11): My Meets reads the status through the triage helper, which is the same one function.
+    const dash = read('components/promoter/PromoterDashboardClient.tsx');
+    assert.ok(/import \{[^}]*\bsummaryStatus\b[^}]*\} from '@\/lib\/promoter\/triage'/.test(dash), 'My Meets reads summaryStatus');
+    const triage = read('lib/promoter/triage.ts');
+    assert.ok(/import \{[^}]*\bmeetStatus\b[^}]*\} from '\.\.\/website\/meetStatus'/.test(triage), 'triage imports meetStatus');
+    assert.ok(/export function summaryStatus[^{]*\{\s*return meetStatus\(/.test(triage), 'summaryStatus is meetStatus');
     for (const f of ['components/scorer/ScorerShell.tsx', 'components/judge/JudgePad.tsx']) assert.ok(read(f).includes('scorerRevWord('), `${f} uses scorerRevWord`);
     assert.ok(read('components/website/ShowRows.tsx').includes("from '@/lib/website/meetStatus'"));
     for (const f of ['app/gyms/[slug]/page.tsx', 'app/athletes/[username]/page.tsx', 'components/promoter/AthleteMeetsSection.tsx']) assert.ok(read(f).includes('competitionWord('), `${f} uses competitionWord`);
