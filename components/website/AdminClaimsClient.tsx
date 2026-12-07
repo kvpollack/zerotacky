@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth/useAuth';
 import { getSupabase } from '@/lib/auth/supabaseBrowser';
 import { Cap, Key, KeyReason, QueueNotice, keyClass, textLink } from './sheet';
+import AdminBand from './AdminBand';
 import { placeLine, stampDateTime } from '@/lib/website/sheetFormat';
 import {
-  adminApproveClaim, adminRejectClaim, adminRemoveGym, adminResolveReport, emailMatchesSite, fetchAdminClaims, fetchIsAdmin,
-  sendClaimApprovedEmail,
-  type AdminClaimRow,
+  adminApproveClaim, adminRejectClaim, adminRemoveGym, adminResolveReport, adminUndoDecision, decisionLabel, decisionLocked, emailMatchesSite,
+  fetchAdminClaims, fetchAdminDecisions, fetchIsAdmin, sendClaimApprovedEmail,
+  type AdminClaimRow, type AdminDecisionRow,
 } from '@/lib/website/myGym';
 
 // Gym claims queue (017, 10/21). Admins are rows in zt_admins; everything here runs through admin-gated RPCs, so the
@@ -20,7 +21,7 @@ import {
 const SMALL = 'min-h-10 px-3.5 text-[12px] disabled:cursor-not-allowed';
 const primaryBtn = keyClass('pen', SMALL);
 const quietBtn = keyClass('line', SMALL);
-const dangerBtn = keyClass('line', `${SMALL} border-redpen text-redpen hover:bg-redpen hover:text-sheet`);
+const dangerBtn = keyClass('danger', SMALL);
 const CHIP = 'inline-flex items-center border-2 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.04em] whitespace-nowrap';
 const CHIP_PLAIN = `${CHIP} border-rule text-ink`;
 const CHIP_GOOD = `${CHIP} border-pen bg-pen text-pen-label`;
@@ -104,7 +105,10 @@ function Row({ r, busy, onAction }: { r: AdminClaimRow; busy: boolean; onAction:
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 px-4 py-3 sm:px-5">
+      {/* UI group E (S22): the decision keys sit left; Remove listing is a red outline key alone at the far right, on
+          its own line when the row is too narrow for both, so it is never the next key under a thumb. */}
+      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3 px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap gap-2">
         {isReport ? (
           <>
             <button type="button" disabled={busy} className={primaryBtn} onClick={() => onAction('Marked handled', () => adminResolveReport(getSupabase()!, r.id, true))}>
@@ -134,12 +138,14 @@ function Row({ r, busy, onAction }: { r: AdminClaimRow; busy: boolean; onAction:
             </button>
           </>
         )}
+        </div>
         {!newListing && r.gym_status !== 'removed' && (
           <button
             type="button"
             disabled={busy}
+            data-destructive=""
             className={`${dangerBtn} ml-auto`}
-            onClick={() => { if (window.confirm(`Remove ${r.gym_name} from the directory? Its open claims are rejected and its reports marked handled.`)) onAction('Listing removed', () => adminRemoveGym(getSupabase()!, r.gym_id)); }}
+            onClick={() => { if (window.confirm(`Remove ${r.gym_name} from the directory? Its open claims are rejected and its reports marked handled. You can undo this for 7 days from the decided list.`)) onAction('Listing removed', () => adminRemoveGym(getSupabase()!, r.gym_id)); }}
           >
             Remove listing
           </button>
@@ -158,6 +164,9 @@ export default function AdminClaimsClient() {
   const [rows, setRows] = useState<AdminClaimRow[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'warn'; retryClaimId?: string } | null>(null);
+  // S22: what was decided in the last 7 days (null = this database has no decision log yet, so the list is left out)
+  const [decided, setDecided] = useState<AdminDecisionRow[] | null>(null);
+  const [tick, setTick] = useState(0);   // bumps after every load, so the band's counts follow the queue
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -171,6 +180,13 @@ export default function AdminClaimsClient() {
       setNotice({ text: errText(e), tone: 'warn' });
       setRows([]);
     }
+    try {
+      setDecided(await fetchAdminDecisions(sb));
+    } catch (e) {
+      setNotice({ text: `The decided list could not be read: ${errText(e)}`, tone: 'warn' });
+      setDecided(null);
+    }
+    setTick((n) => n + 1);
   }, [auth.user]);
   useEffect(() => { void load(); }, [load]);
 
@@ -238,7 +254,7 @@ export default function AdminClaimsClient() {
 
   return (
     <div className="flex flex-col gap-6">
-      {back}
+      <AdminBand active="claims" refresh={tick} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-2">
           <h1 className="text-[28px] sm:text-[34px] font-bold leading-[1.05] text-ink">Gym claims queue</h1>
@@ -284,6 +300,50 @@ export default function AdminClaimsClient() {
           <ul className="flex flex-col gap-3">{reports.map((r) => <Row key={r.id} r={r} busy={busy} onAction={onAction} />)}</ul>
         )}
       </section>
+
+      {/* UI group E (S22): the way back. Every decision of the last 7 days, newest first; Undo puts the row back in the
+          queue above (and a removed listing back in the directory). An approval is listed without one. */}
+      {decided !== null && (
+        <section data-decided="" aria-labelledby="decided-heading" className="flex flex-col gap-2.5">
+          <h2 id="decided-heading" className="text-[22px] font-bold leading-tight text-ink">
+            Decided, last 7 days <span className="text-ink-muted font-normal">({decided.length})</span>
+          </h2>
+          {decided.length === 0 ? (
+            <p className={NOTE}>Nothing decided in the last 7 days.</p>
+          ) : (
+            <ul className="zt-block grid-cols-1">
+              {decided.map((d) => {
+                const locked = decisionLocked(d);
+                const label = decisionLabel(d);
+                return (
+                  <li key={d.id} data-decided-row="" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-5">
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <Cap as="span">{label} · {stampDateTime(d.decided_at)}</Cap>
+                      <div className="text-[15px] font-bold text-ink break-words">
+                        {d.gym_name} <span className="text-ink-muted font-normal">{placeLine(d.gym_city, d.gym_state)}</span>
+                      </div>
+                      {d.claim_name && <div className="text-[13px] text-ink-muted break-words">{d.claim_kind === 'report' ? 'Reported by' : 'Claimed by'} {d.claim_name}</div>}
+                    </div>
+                    {locked ? (
+                      <Cap as="span" className="max-w-[18rem]">{locked}</Cap>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={`Undo: ${label}, ${d.gym_name}`}
+                        className={quietBtn}
+                        onClick={() => onAction(`Undone: ${label.toLowerCase()}${d.reopens > 0 ? `; ${d.reopens} ${d.reopens === 1 ? 'row is' : 'rows are'} back in the queue` : ''}`, () => adminUndoDecision(getSupabase()!, d.id))}
+                      >
+                        Undo
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }

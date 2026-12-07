@@ -74,12 +74,54 @@ describe('S10 the colour refusal and its fix', () => {
     assert.equal(P.nearestSafeAccent('#1d3aa8'), null);
     assert.equal(P.paintVerdict(null), null);
   });
-  test('the red pen itself is refused, said once, with a colour that passes in both modes', () => {
+  // Kurt 12/2 (built with group E): the line always prints; the fix key is offered only when the fix stays in the
+  // typed colour's family (lightness and strength kept, hue moved by at most SAME_FAMILY_MAX_TURN degrees).
+  test('the red pen itself is refused and said once; no key, because no red passes', () => {
     const v = P.paintVerdict('#c8102e');
     assert.ok(v && v.line.startsWith('Too close to the no-lift red'));
+    assert.equal(v.safe, null);
+    const near = P.nearestSafeAccent('#c8102e');
+    assert.match(near, /^#[0-9a-f]{6}$/);
+    assert.equal(P.resolveAccent(near, 'home').refused, false);
+    assert.equal(P.resolveAccent(near, 'dark').refused, false);
+  });
+  test('a teal a few degrees off keeps its key, and the key passes in both modes', () => {
+    const v = P.paintVerdict('#2dd4bf');   // the Gym Chalk & Concrete preset
+    assert.ok(v);
     assert.match(v.safe, /^#[0-9a-f]{6}$/);
-    assert.equal(P.resolveAccent(v.safe, 'home').refused, false);
-    assert.equal(P.resolveAccent(v.safe, 'dark').refused, false);
+    assert.equal(P.paintRefused(v.safe), null);
+    const a = C.rgbToOklch(C.hexToRgb('#2dd4bf')), b = C.rgbToOklch(C.hexToRgb(v.safe));
+    const turn = Math.abs(((b.h - a.h + 540) % 360) - 180);
+    assert.ok(turn <= P.SAME_FAMILY_MAX_TURN + 1, `hue turned ${turn}`);
+  });
+  test('a gold, an amber and a red whose nearest passing colour is a pink get the line and no key', () => {
+    for (const hex of ['#d4af37', '#d97706', '#f59e0b', '#facc15', '#fb923c', '#b91c1c', '#000000']) {
+      const v = P.paintVerdict(hex);
+      assert.ok(v, `${hex} is not refused`);
+      assert.equal(v.safe, null, `${hex} still offers ${v.safe}`);
+      assert.ok(P.nearestSafeAccent(hex), `${hex} lost its nearest passing colour`);
+    }
+  });
+  test('whenever a key is offered it passes and stays within the family turn', () => {
+    // A sweep round the hue wheel at three lightnesses and two strengths: the key is rare (a 16-step RGB grid of
+    // 4,096 colours offers none), so the sweep is what finds the colours sitting just outside the refusal.
+    let keys = 0, refused = 0;
+    for (const l of [0.5, 0.65, 0.8]) for (const c of [0.1, 0.16]) for (let h = 0; h < 360; h += 2) {
+      const hex = C.oklchToHexClipped({ l, c, h });
+      const v = P.paintVerdict(hex);
+      if (!v) continue;
+      refused++;
+      if (!v.safe) continue;
+      keys++;
+      assert.equal(P.paintRefused(v.safe), null, `${hex} -> ${v.safe} is still refused`);
+      const a = C.rgbToOklch(C.hexToRgb(hex)), f = C.rgbToOklch(C.hexToRgb(v.safe));
+      const turn = Math.abs(((f.h - a.h + 540) % 360) - 180);
+      assert.ok(turn <= P.SAME_FAMILY_MAX_TURN + 3, `${hex} -> ${v.safe} turned ${turn}`);
+    }
+    assert.ok(refused > 0, 'the sweep never met a refused colour');
+    assert.ok(keys > 0, 'the sweep never offered a key');
+    assert.ok(keys < refused, 'every refused colour got a key');
+    for (const hex of ['#14b8a6', '#0d9488', '#9f1239']) assert.ok(P.paintVerdict(hex)?.safe, `${hex} lost its key`);
   });
   test('the fix keeps the lightness and strength of the typed colour and only turns the hue', () => {
     const typed = C.rgbToOklch(C.hexToRgb('#c8102e'));
@@ -158,15 +200,19 @@ describe('source guards', () => {
     assert.ok(css.includes('.zt-web-only { display: none; }'));
   });
   test('S14 every tab of the meet editor opens with one heading class', () => {
-    const where = {
-      'components/promoter/ListingSection.tsx': '5. Show Listing',
-      'components/promoter/RegistrationsSection.tsx': '6. Athlete Registrations',
-      'components/promoter/PromoterMeetDetailClient.tsx': '8. Meet Day',
-    };
-    for (const [f, text] of Object.entries(where)) {
+    // UI group E (12/2, S15): five tabs. The editor numbers them itself; a part inside a tab is a zt-sub-head.
+    const where = [
+      ['components/promoter/ListingSection.tsx', '{tabNumber}. Show Listing', 'zt-tab-head'],
+      ['components/promoter/PromoterMeetDetailClient.tsx', "{tabNo('setup')}. Setup", 'zt-tab-head'],
+      ['components/promoter/PromoterMeetDetailClient.tsx', "{tabNo('entries')}. Entries", 'zt-tab-head'],
+      ['components/promoter/PromoterMeetDetailClient.tsx', "{tabNo('meetday')}. Meet Day", 'zt-tab-head'],
+      ['components/promoter/PromoterMeetDetailClient.tsx', "{tabNo('results')}. Results", 'zt-tab-head'],
+      ['components/promoter/RegistrationsSection.tsx', 'Registrations ({registrations.length})', 'zt-sub-head'],
+    ];
+    for (const [f, text, cls] of where) {
       const src = read(f); const i = src.indexOf(text);
-      assert.ok(i > 0, `${f} lost its numbered heading`);
-      assert.ok(src.slice(Math.max(0, i - 80), i).includes('zt-tab-head'), `${f}: "${text}" is not a zt-tab-head`);
+      assert.ok(i > 0, `${f} lost its heading "${text}"`);
+      assert.ok(src.slice(Math.max(0, i - 80), i).includes(cls), `${f}: "${text}" is not a ${cls}`);
     }
     assert.ok(read('components/scorer/MeetSetupSheet.tsx').includes('headAs('));
   });

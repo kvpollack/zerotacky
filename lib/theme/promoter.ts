@@ -74,27 +74,42 @@ export function paintRefused(hex: string | null | undefined): AccentResult | nul
  *  grey for the hue to move it (black lands on a dark grey that a red-green colour-blind eye can take for the red) is
  *  brought into range and strengthened first. `null` when the typed colour already passes. */
 export function nearestSafeAccent(hex: string | null | undefined): string | null {
+  return safeAccentSearch(hex)?.hex ?? null;
+}
+
+/** The search behind nearestSafeAccent, with how far it had to go: `turn` is the hue walked, in degrees, and `kept`
+ *  says the lightness and strength of the typed colour were left alone (the first pass found it). */
+function safeAccentSearch(hex: string | null | undefined): { hex: string; turn: number; kept: boolean } | null {
   if (!hex || !paintRefused(hex)) return null;
   const o = rgbToOklch(hexToRgb(hex));
   const mid = Math.min(0.8, Math.max(0.3, o.l));
-  for (const [l, c] of [[o.l, o.c], [mid, o.c], [mid, Math.max(o.c, 0.1)], [mid, 0.16]]) {
+  const passes = [[o.l, o.c], [mid, o.c], [mid, Math.max(o.c, 0.1)], [mid, 0.16]];
+  for (let i = 0; i < passes.length; i++) {
+    const [l, c] = passes[i];
     for (let d = 1; d <= 180; d++) {
       const pair = [o.h + d, o.h - d].map((h) => oklchToHexClipped({ l, c, h: ((h % 360) + 360) % 360 })).filter((x) => !paintRefused(x));
       if (pair.length === 0) continue;
-      if (pair.length === 1) return pair[0];
       const room = (x: string) => Math.min(resolveAccent(x, 'home').deltaE, resolveAccent(x, 'dark').deltaE);
-      return room(pair[0]) >= room(pair[1]) ? pair[0] : pair[1];
+      const pick = pair.length === 1 ? pair[0] : room(pair[0]) >= room(pair[1]) ? pair[0] : pair[1];
+      return { hex: pick, turn: d, kept: i === 0 };
     }
   }
   return null;
 }
 
-/** The picker's one line for a refused colour, and the colour its fix key applies. */
+/** Kurt 12/2: the fix key is offered only when the fix is still the promoter's colour. A gold whose nearest passing
+ *  colour is a pink is not a fix anyone asked for; a teal nudged a few degrees is. "Same family" here: the typed
+ *  lightness and strength are kept and the hue moved by no more than this many degrees. */
+export const SAME_FAMILY_MAX_TURN = 20;
+
+/** The picker's one line for a refused colour, and the colour its fix key applies (null: no key, the line stands alone). */
 export function paintVerdict(hex: string | null | undefined): { line: string; safe: string | null } | null {
   const r = paintRefused(hex);
   if (!r) return null;
   const who = r.failedAs && r.failedAs !== 'normal' ? ` for ${r.failedAs} colour vision` : '';
-  return { line: `Too close to the no-lift red${who}. The three slots stay in ink until you change it.`, safe: nearestSafeAccent(hex) };
+  const fix = safeAccentSearch(hex);
+  const sameFamily = fix !== null && fix.kept && fix.turn <= SAME_FAMILY_MAX_TURN;
+  return { line: `Too close to the no-lift red${who}. The three slots stay in ink until you change it.`, safe: sameFamily ? fix.hex : null };
 }
 
 /** Resolve a promoter's background colour for the ground around the sheet. */

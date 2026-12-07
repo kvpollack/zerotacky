@@ -11,10 +11,9 @@ import SignInForm, { takeReturnTo } from '@/components/auth/SignInForm';
 import { FAVORITE_LIFT_OPTIONS, MAX_PRS, SOCIAL_KEYS, USERNAME_MAX, athleteProfilePath, normalizeUsername, profileLabel, roleBadges, usernameProblem, type Profile, type ProfilePR, type ProfileSocials } from '@/lib/auth/profile';
 import { AVATAR_MAX_BYTES, avatarProblem } from '@/lib/auth/avatar';
 import { aboutFromProfile, aboutKey, reconcileAbout, type AboutDraft } from '@/lib/auth/profileDraft';
-import { fetchIsAdmin } from '@/lib/website/myGym';
-import { getSupabase } from '@/lib/auth/supabaseBrowser';
 import HostGymPicker from '@/components/promoter/HostGymPicker';
 import MembershipCardsSection from '@/components/website/MembershipCardsSection';
+import AccountHub from '@/components/website/AccountHub';
 import MyClaimsSection from '@/components/website/MyClaimsSection';
 import MeetTransfersSection from '@/components/website/MeetTransfersSection';
 import ArchiveClaimSection from '@/components/website/ArchiveClaimSection';
@@ -99,25 +98,6 @@ function PasswordPanel({ recovery, busy, onSubmit, onDismiss }: {
   );
 }
 
-// Shows the claims-queue link only to zt_admins rows; the page itself refuses everyone else, this is just tidiness.
-function AdminLink() {
-  const [admin, setAdmin] = useState(false);
-  useEffect(() => {
-    const sb = getSupabase();
-    if (!sb) return;
-    let alive = true;
-    void fetchIsAdmin(sb).then((v) => { if (alive) setAdmin(v); });
-    return () => { alive = false; };
-  }, []);
-  if (!admin) return null;
-  return (
-    <>
-      <Link href="/website/admin/claims" className={keyClass('line')}>Gym claims queue</Link>
-      <Link href="/website/admin/shows" className={keyClass('line')}>Show listings queue</Link>
-      <Link href="/website/admin/archive" className={keyClass('line')}>Archive name requests</Link>
-    </>
-  );
-}
 
 export default function AccountClient() {
   const auth = useAuth();
@@ -330,6 +310,11 @@ export default function AccountClient() {
         {auth.error && <Notice text={auth.error} tone="warn" />}
       </section>
       {!auth.recovery && passwordPanel}
+
+      {/* UI group E (12/2, S9): the hub. Membership, My Meets and My Gym in one strip under the name, each with what it
+          is waiting on and a link to the page that owns it; an admin gets the three queue counts. It used to take a
+          scroll past the whole profile form to reach any of them. */}
+      {!auth.recovery && <AccountHub userId={auth.user.id} />}
 
       {/* Profile */}
       <section aria-labelledby="profile-heading" className="flex flex-col gap-3">
@@ -599,13 +584,11 @@ export default function AccountClient() {
           <Cap as="span">Where to next</Cap>
           <h2 id="next-heading" className={H2}>Where to next</h2>
         </div>
+        {/* My Meets, My Gym and the admin queues moved to the hub under the name (group E, S9) */}
         <div className="flex flex-wrap gap-2">
-          <Link href="/promoter" className={keyClass('ink')}>My Meets</Link>
           <Link href="/scorer" className={keyClass('ink')}>Meet-day scorer</Link>
-          <Link href="/website/account/gym" className={keyClass('line')}>My Gym</Link>
           <Link href="/shows" className={keyClass('line')}>Find a show</Link>
           <Link href="/gyms" className={keyClass('line')}>Find a gym</Link>
-          <AdminLink />
         </div>
         <p className={NOTE}>
           Publishing from the scorer uses this sign-in. Judges and pit crew do not sign in; they join with the meet code.

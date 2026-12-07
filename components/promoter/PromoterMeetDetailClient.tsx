@@ -57,18 +57,50 @@ import CheckInDeskSection from './CheckInDeskSection';
 import StaffSection from './StaffSection';
 import ResultsPackSection from './ResultsPackSection';
 import SaveBar, { SAVE_BAR_KEY_LINE } from '@/components/website/SaveBar';
-import { keyClass } from '@/components/website/sheet';
+import { Key, keyClass, textLink } from '@/components/website/sheet';
+import { PodiumBlocks, ResultsStats } from '@/components/website/ResultsBlocks';
+import { reportHref } from '@/lib/website/meetReport';
 import { dirtyBuilderTabs, savedAtLabel, unsavedLabel, type SaveHandle } from '@/lib/website/saveBar';
+import { EDITOR_TABS, editorResults, showsResultsTab, tabOfBuilderSection, type EditorTabId } from '@/lib/promoter/editorResults';
 
-type SectionId =
-  | 'meet'
-  | 'divisions'
-  | 'stations'
-  | 'events'
-  | 'athletes'
-  | 'listing'
-  | 'registrations'
-  | 'meetday';
+// UI group E (12/2, part 2 audit S15): five tabs in the order a show is run, where there were eight. Setup stacks the
+// four build sections (Meet, Divisions, Events, Stations) with a jump row; Entries holds registrations, the roster and
+// the email to athletes; Meet Day opens on the check-in desk alone (S17); Results appears once the meet is completed
+// or a score is in (S18). The parts of a tab that are not on screen stay mounted, so their drafts survive.
+type EntriesSeg = 'registrations' | 'athletes' | 'email';
+type MeetDaySeg = 'desk' | 'staff' | 'codes';
+const SETUP_PARTS = [
+  { id: 'meet', label: 'Meet' },
+  { id: 'divisions', label: 'Divisions' },
+  { id: 'events', label: 'Events' },
+  { id: 'stations', label: 'Stations' },
+] as const;
+
+const SEG = 'inline-flex items-center justify-center gap-2 min-h-11 px-4 border-2 text-[12px] font-bold uppercase tracking-[0.04em] transition outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-pen focus-visible:outline-offset-2';
+/** A row of keys that switches what one tab shows. */
+function Segments<T extends string>({ label, value, onChange, options }: {
+  label: string; value: T; onChange: (v: T) => void;
+  options: ReadonlyArray<{ id: T; label: string; count?: string | number; dirty?: boolean }>;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          data-seg=""
+          aria-pressed={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={`${SEG} ${value === o.id ? 'bg-ink border-ink text-sheet' : 'border-rule text-ink hover:bg-ink hover:text-sheet'}`}
+        >
+          <span>{o.label}</span>
+          {o.count !== undefined && <span className="font-sheet font-normal">{o.count}</span>}
+          {o.dirty && <span data-seg-dirty="" role="img" aria-label="unsaved changes" className="inline-block w-2 h-2 bg-current shrink-0" />}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 interface PromoterMeetDetailClientProps {
   serverId: string;
@@ -83,7 +115,9 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
   const [detail, setDetail] = useState<PromoterMeetDetail | null>(null);
   const [workingState, setWorkingState] = useState<AppState | null>(null);
   const [registrations, setRegistrations] = useState<RegistrationRequest[]>([]);
-  const [activeTab, setActiveTab] = useState<SectionId>('meet');
+  const [activeTab, setActiveTab] = useState<EditorTabId>('setup');
+  const [entriesSeg, setEntriesSeg] = useState<EntriesSeg>('registrations');
+  const [meetDaySeg, setMeetDaySeg] = useState<MeetDaySeg>('desk');
 
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -104,13 +138,14 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
   // EM-05: the owner is the only recipient of new-entry notices (zt_registration_email_payload). joinCode is owner-only.
   const auth = useAuth();
   const ownerEmailUnconfirmed = isLiveBackend() && !!auth.user && (detail?.summary.joinCode ?? null) !== null && !auth.user.email_confirmed_at;
-  // 10/26 (Kurt 10/21): while that form is open, the tabs refuse to leave Events. A refused click flashes the bar
-  // and moves focus to it; the bar's Discard draft closes the form (closeFormSignal) so the promoter can move on.
+  // 10/26 (Kurt 10/21): while that form is open, the tabs refuse to leave the tab the form is on (Setup, since group
+  // E). A refused click flashes the bar and moves focus to it; the bar's Discard draft closes the form
+  // (closeFormSignal) so the promoter can move on.
   const [navBlockedAt, setNavBlockedAt] = useState(0);
   const [closeFormSignal, setCloseFormSignal] = useState(0);
   const dirtyBarRef = useRef<HTMLDivElement | null>(null);
-  const requestTab = useCallback((id: SectionId) => {
-    if (eventFormOpen && id !== 'events') {
+  const requestTab = useCallback((id: EditorTabId) => {
+    if (eventFormOpen && id !== 'setup') {
       setNavBlockedAt(Date.now());
       dirtyBarRef.current?.focus();
       return false;
@@ -393,7 +428,7 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
   const registrationsBlockedReason = isDirty
     ? 'Save or discard your changes first. Accepting or declining reloads the roster and would overwrite unsaved edits.'
     : eventFormOpen
-      ? 'An event form is open on the Events tab. Save or cancel it first; accepting or declining reloads the meet and would drop that draft.'
+      ? 'An event form is open under Events on the Setup tab. Save or cancel it first; accepting or declining reloads the meet and would drop that draft.'
       : null;
 
   // 023: links need the saved roster ids, so the row list comes from `detail.state`, and a dirty draft blocks it.
@@ -620,7 +655,8 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
     setSection: noop,
     onEditingChange: setEventFormOpen,
     closeFormSignal,
-    sectionNumbers: { athletes: 7 },
+    // group E (S15): no step numbers; each section is a sub-heading inside its tab
+    sectionNumbers: { meet: null, divisions: null, events: null, stations: null, athletes: null },
   };
   // UI group C (12/1, S13): the one status function, the same words as the dashboard row and the public pages.
   const status = meetStatus({
@@ -634,34 +670,43 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
   });
   const pendingRegCount = registrations.filter((r) => r.status === 'pending').length;
 
-  const tabs: Array<{ id: SectionId; number: number; label: string; badge?: string | number }> = [
-    // Build order (Kurt 10/21, shipped 10/26): divisions before events (weights are per division), events before
-    // stations (each station orders the events), listing before registrations (entries open from Listing), and
-    // registrations before athletes (accepted entries land on the roster). Meet Day last.
-    { id: 'meet', number: 1, label: 'Meet' },
-    { id: 'divisions', number: 2, label: 'Divisions', badge: workingState.divisions.length },
-    { id: 'events', number: 3, label: 'Events', badge: workingState.events.length },
-    { id: 'stations', number: 4, label: 'Stations', badge: (workingState.meet.stations ?? []).length || undefined },
-    { id: 'listing', number: 5, label: 'Listing' },
-    {
-      id: 'registrations',
-      number: 6,
-      label: 'Registrations',
-      badge: pendingRegCount > 0 ? `${pendingRegCount} pending` : registrations.length,
-    },
-    { id: 'athletes', number: 7, label: 'Athletes', badge: workingState.athletes.length },
-    { id: 'meetday', number: 8, label: 'Meet Day' },
-  ];
+  // Build order inside the tabs (Kurt 10/21, shipped 10/26) is unchanged: divisions before events (weights are per
+  // division), events before stations (each station orders the events), listing before entries (entries open from
+  // Listing), registrations before the roster (accepted entries land on it).
+  const hasResultsTab = showsResultsTab(summary.listing, workingState.results.length);
+  const tabBadge: Partial<Record<EditorTabId, string | number>> = {
+    entries: pendingRegCount > 0 ? `${pendingRegCount} pending` : workingState.athletes.length,
+  };
+  const tabs: Array<{ id: EditorTabId; number: number; label: string; badge?: string | number }> = EDITOR_TABS
+    .filter((t) => t.id !== 'results' || hasResultsTab)
+    .map((t, i) => ({ ...t, number: i + 1, badge: tabBadge[t.id] }));
+  const tabNo = (id: EditorTabId) => tabs.find((t) => t.id === id)?.number ?? 0;
+  // the Results tab can leave (the meet is set back from completed with no score in): fall back to Setup
+  const shownTab: EditorTabId = tabs.some((t) => t.id === activeTab) ? activeTab : 'setup';
 
-  // UI group D (12/2, S7): a mark on every tab that holds unsaved work, and the same names in the bar.
+  // UI group D (12/2, S7): a mark on every tab that holds unsaved work, and the names of what is unsaved in the bar.
+  // Group E: the bar still names the section (Divisions, Athletes, Staff), which says more than the tab would.
   const builderDirty = isDirty ? dirtyBuilderTabs(detail.state, workingState) : [];
-  const dirtyTabIds = new Set<SectionId>(isDirty && builderDirty.length === 0 ? ['meet'] : builderDirty);
+  const dirtySections = new Set<string>(isDirty && builderDirty.length === 0 ? ['meet'] : builderDirty);
+  const dirtyTabIds = new Set<EditorTabId>([...dirtySections].map((s) => tabOfBuilderSection(s as Parameters<typeof tabOfBuilderSection>[0])));
   if (listingDirty) dirtyTabIds.add('listing');
   if (staffDirty) dirtyTabIds.add('meetday');
-  if (eventFormOpen) dirtyTabIds.add('events');
+  if (eventFormOpen) dirtyTabIds.add('setup');
   const anyDirty = isDirty || listingDirty || staffDirty;
-  const dirtyNames = tabs.filter((t) => t.id !== 'meetday' && dirtyTabIds.has(t.id) && !(t.id === 'events' && !builderDirty.includes('events'))).map((t) => t.label);
+  const BUILDER_LABEL: Record<string, string> = { meet: 'Meet', divisions: 'Divisions', events: 'Events', stations: 'Stations', athletes: 'Athletes' };
+  const dirtyNames = ['meet', 'divisions', 'events', 'stations'].filter((s) => dirtySections.has(s)).map((s) => BUILDER_LABEL[s]);
+  if (listingDirty) dirtyNames.push('Listing');
+  if (dirtySections.has('athletes')) dirtyNames.push('Athletes');
   if (staffDirty) dirtyNames.push('Staff');
+  // S18: what the Results tab prints, from the saved state (scores are read-only here, and an unsaved roster edit is
+  // not a result yet)
+  const results = hasResultsTab ? editorResults({ name: summary.name, slug: summary.slug, date: summary.date }, detail.state, summary.listing) : null;
+  const jumpTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ block: 'start' });
+    el.focus({ preventScroll: true });
+  };
   // S14: the status chips are one line of text. Each word comes from meetStatus, as on the dashboard row.
   const scoreCount = workingState.results.length;
   const statusWords: string[] = [
@@ -747,14 +792,14 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
           </p>
         )}
 
-        {/* Ordered 7-Tab Bar */}
+        {/* The five tabs (group E, S15). They wrap on a phone, so none sits off screen. */}
         <div
           role="tablist"
           aria-label="Meet editor sections"
-          className="flex items-center gap-1.5 overflow-x-auto pt-3 border-t border-zt-border"
+          className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-zt-border"
         >
           {tabs.map((tab, index) => {
-            const active = activeTab === tab.id;
+            const active = shownTab === tab.id;
             return (
               <button
                 key={tab.id}
@@ -769,11 +814,11 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
                 tabIndex={active ? 0 : -1}
                 onKeyDown={(e) => onTabKeyDown(e, index)}
                 onClick={() => requestTab(tab.id)}
-                aria-disabled={eventFormOpen && tab.id !== 'events' ? true : undefined}
+                aria-disabled={eventFormOpen && tab.id !== 'setup' ? true : undefined}
                 className={`px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wide whitespace-nowrap border transition flex items-center gap-1.5 ${
                   active
                     ? 'bg-zt-primary text-zt-on-primary border-zt-primary shadow'
-                    : eventFormOpen && tab.id !== 'events'
+                    : eventFormOpen && tab.id !== 'setup'
                       ? 'bg-zt-inset text-zt-muted border-zt-border cursor-not-allowed'
                       : 'bg-zt-inset text-zt-text-2 border-zt-border hover:border-zt-border-strong'
                 }`}
@@ -802,38 +847,41 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
       {/* Active Section Content. Every section stays mounted so in-progress drafts (Listing fields, EventForm)
           survive tab switches; inactive panels are hidden with the HTML hidden attribute (M2). */}
       <div>
-        <div role="tabpanel" id="panel-meet" aria-labelledby="tab-meet" hidden={activeTab !== 'meet'} className="flex flex-col gap-6">
-          <SheetMeetDetails {...sheetProps} />
+        <div role="tabpanel" id="panel-setup" aria-labelledby="tab-setup" hidden={shownTab !== 'setup'} className="flex flex-col gap-10">
+          <div className="flex flex-col gap-1">
+            <h2 className="zt-tab-head">{tabNo('setup')}. Setup</h2>
+            {/* the four sections are one long page; this row jumps to each and marks the ones with unsaved work */}
+            <nav aria-label="Setup sections" className="flex flex-wrap items-center gap-x-5 gap-y-0">
+              {SETUP_PARTS.map((p) => {
+                const n = p.id === 'divisions' ? workingState.divisions.length : p.id === 'events' ? workingState.events.length : p.id === 'stations' ? (workingState.meet.stations ?? []).length : null;
+                return (
+                  <button key={p.id} type="button" data-setup-jump={p.id} onClick={() => jumpTo(`setup-${p.id}`)} className={`${textLink} inline-flex items-center gap-1.5 min-h-11 text-[13px]`}>
+                    <span>{p.label}</span>
+                    {n !== null && <span className="font-sheet font-normal no-underline text-ink-muted">{n}</span>}
+                    {(dirtySections.has(p.id) || (p.id === 'events' && eventFormOpen)) && <span data-seg-dirty="" role="img" aria-label="unsaved changes" className="inline-block w-2 h-2 bg-current shrink-0" />}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+          <section id="setup-meet" tabIndex={-1} data-setup-part="meet" className="flex flex-col gap-3 scroll-mt-40 outline-none">
+            <SheetMeetDetails {...sheetProps} />
+          </section>
+          <section id="setup-divisions" tabIndex={-1} data-setup-part="divisions" className="flex flex-col gap-3 scroll-mt-40 outline-none">
+            <SheetDivisions {...sheetProps} />
+          </section>
+          <section id="setup-events" tabIndex={-1} data-setup-part="events" className="flex flex-col gap-3 scroll-mt-40 outline-none">
+            <SheetEvents {...sheetProps} />
+          </section>
+          <section id="setup-stations" tabIndex={-1} data-setup-part="stations" className="flex flex-col gap-3 scroll-mt-40 outline-none">
+            <SheetStations {...sheetProps} />
+          </section>
           {isLiveBackend() && <TransferSection sb={getSupabase()} meetId={serverId} />}
         </div>
 
-        <div role="tabpanel" id="panel-stations" aria-labelledby="tab-stations" hidden={activeTab !== 'stations'}>
-          <SheetStations {...sheetProps} />
-        </div>
-
-        <div role="tabpanel" id="panel-divisions" aria-labelledby="tab-divisions" hidden={activeTab !== 'divisions'}>
-          <SheetDivisions {...sheetProps} />
-        </div>
-
-        <div role="tabpanel" id="panel-events" aria-labelledby="tab-events" hidden={activeTab !== 'events'}>
-          <SheetEvents {...sheetProps} />
-        </div>
-
-        <div role="tabpanel" id="panel-athletes" aria-labelledby="tab-athletes" hidden={activeTab !== 'athletes'} className="flex flex-col gap-6">
-          <SheetAthletes {...sheetProps} />
-          <AthleteAccountsSection
-            athletes={detail.state.athletes}
-            divisions={detail.state.divisions}
-            links={athleteLinks}
-            onLink={handleLinkAthleteAccount}
-            claims={claims}
-            onResolveClaim={handleResolveClaim}
-            blockedReason={isDirty ? 'Save or discard your roster changes first, then link accounts to the saved athletes.' : null}
-          />
-        </div>
-
-        <div role="tabpanel" id="panel-listing" aria-labelledby="tab-listing" hidden={activeTab !== 'listing'}>
+        <div role="tabpanel" id="panel-listing" aria-labelledby="tab-listing" hidden={shownTab !== 'listing'}>
           <ListingSection
+            tabNumber={tabNo('listing')}
             meetDate={workingState.meet.date}
             meetName={workingState.meet.name}
             listing={summary.listing}
@@ -846,67 +894,158 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
           />
         </div>
 
-        <div role="tabpanel" id="panel-registrations" aria-labelledby="tab-registrations" hidden={activeTab !== 'registrations'} className="flex flex-col gap-6">
-          <RegistrationsSection
-            registrations={registrations}
-            divisions={workingState.divisions}
-            athletes={workingState.athletes}
-            meetDate={workingState.meet.date}
-            onSetStatus={handleSetRegistrationStatus}
-            blockedReason={registrationsBlockedReason}
-            cards={registrationCards}
-            onViewCard={handleViewCard}
-          />
+        <div role="tabpanel" id="panel-entries" aria-labelledby="tab-entries" hidden={shownTab !== 'entries'} className="flex flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            <h2 className="zt-tab-head">{tabNo('entries')}. Entries</h2>
+            <Segments
+              label="Entries"
+              value={entriesSeg}
+              onChange={setEntriesSeg}
+              options={[
+                { id: 'registrations', label: 'Registrations', count: pendingRegCount > 0 ? `${pendingRegCount} pending` : registrations.length },
+                { id: 'athletes', label: 'Athletes', count: workingState.athletes.length, dirty: dirtySections.has('athletes') },
+                { id: 'email', label: 'Email' },
+              ]}
+            />
+          </div>
+          <div hidden={entriesSeg !== 'registrations'}>
+            <RegistrationsSection
+              registrations={registrations}
+              divisions={workingState.divisions}
+              athletes={workingState.athletes}
+              meetDate={workingState.meet.date}
+              onSetStatus={handleSetRegistrationStatus}
+              blockedReason={registrationsBlockedReason}
+              cards={registrationCards}
+              onViewCard={handleViewCard}
+            />
+          </div>
+          <div hidden={entriesSeg !== 'athletes'} className="flex flex-col gap-6">
+            <div className="flex flex-col gap-3">
+              <SheetAthletes {...sheetProps} />
+            </div>
+            <AthleteAccountsSection
+              athletes={detail.state.athletes}
+              divisions={detail.state.divisions}
+              links={athleteLinks}
+              onLink={handleLinkAthleteAccount}
+              claims={claims}
+              onResolveClaim={handleResolveClaim}
+              blockedReason={isDirty ? 'Save or discard your roster changes first, then link accounts to the saved athletes.' : null}
+            />
+          </div>
           {/* 042 (feature gaps #10): broadcasts and reminders live with the registrations they go to */}
-          <BroadcastSection
-            meetId={serverId}
-            meetName={workingState.meet.name}
-            meetDate={workingState.meet.date}
-            registrations={registrations}
-            sb={isLiveBackend() ? getSupabase() : null}
-            ownerEmailUnconfirmed={ownerEmailUnconfirmed}
-          />
+          <div hidden={entriesSeg !== 'email'}>
+            <BroadcastSection
+              meetId={serverId}
+              meetName={workingState.meet.name}
+              meetDate={workingState.meet.date}
+              registrations={registrations}
+              sb={isLiveBackend() ? getSupabase() : null}
+              ownerEmailUnconfirmed={ownerEmailUnconfirmed}
+            />
+          </div>
         </div>
 
-        <div role="tabpanel" id="panel-meetday" aria-labelledby="tab-meetday" hidden={activeTab !== 'meetday'} className="flex flex-col gap-6">
-          {/* UI group D (12/2, S14): the tab's numbered heading leads the tab; it used to sit on the third block down */}
-          <h2 className="zt-tab-head">8. Meet Day</h2>
-          {summary.listing.competitionStatus === 'completed' && (
-            <ResultsPackSection summary={summary} state={workingState} onMarkSubmitted={handleMarkResultsSubmitted} />
-          )}
-          {/* 045 (feature gaps #8): the desk sits above the board/QR tools; it is the first thing used on meet morning */}
-          <CheckInDeskSection
-            athletes={workingState.athletes}
-            divisions={workingState.divisions}
-            registrations={registrations}
-            federation={summary.listing.federation}
-            desk={desk}
-            deskError={deskError}
-            cards={registrationCards}
-            blockedReason={registrationsBlockedReason}
-            onUpdateAthlete={handleDeskAthlete}
-            onSetCap={handleDeskCap}
-          />
+        <div role="tabpanel" id="panel-meetday" aria-labelledby="tab-meetday" hidden={shownTab !== 'meetday'} className="flex flex-col gap-6">
+          {/* UI group E (12/2, S17): the tab opens on the check-in desk alone, the first thing used on meet morning.
+              Staff and the codes and screen links are one tap away. */}
+          <div className="flex flex-col gap-3">
+            <h2 className="zt-tab-head">{tabNo('meetday')}. Meet Day</h2>
+            <Segments
+              label="Meet Day"
+              value={meetDaySeg}
+              onChange={setMeetDaySeg}
+              options={[
+                { id: 'desk', label: 'Check-in desk' },
+                { id: 'staff', label: 'Staff', count: (summary.listing.staff ?? []).length || undefined, dirty: staffDirty },
+                { id: 'codes', label: 'Codes & links' },
+              ]}
+            />
+          </div>
+          <div hidden={meetDaySeg !== 'desk'}>
+            <CheckInDeskSection
+              athletes={workingState.athletes}
+              divisions={workingState.divisions}
+              registrations={registrations}
+              federation={summary.listing.federation}
+              desk={desk}
+              deskError={deskError}
+              cards={registrationCards}
+              blockedReason={registrationsBlockedReason}
+              onUpdateAthlete={handleDeskAthlete}
+              onSetCap={handleDeskCap}
+            />
+          </div>
           {/* 046 (feature gaps #12): who works the meet, and the printable briefing cards */}
-          <StaffSection
-            meetName={workingState.meet.name}
-            meetDate={workingState.meet.date}
-            listing={summary.listing}
-            stations={workingState.meet.stations ?? []}
-            divisions={workingState.divisions}
-            events={workingState.events}
-            units={workingState.meet.units}
-            onSaveListing={handleSaveListing}
-            onDirtyChange={setStaffDirty}
-            handle={staffHandle}
-          />
-          <MeetDaySection
-            summary={summary}
-            resultCount={workingState.results.length}
-            onRotateCode={handleRotateJoinCode}
-            onDelete={handleDeleteMeet}
-          />
+          <div hidden={meetDaySeg !== 'staff'}>
+            <StaffSection
+              meetName={workingState.meet.name}
+              meetDate={workingState.meet.date}
+              listing={summary.listing}
+              stations={workingState.meet.stations ?? []}
+              divisions={workingState.divisions}
+              events={workingState.events}
+              units={workingState.meet.units}
+              onSaveListing={handleSaveListing}
+              onDirtyChange={setStaffDirty}
+              handle={staffHandle}
+            />
+          </div>
+          <div hidden={meetDaySeg !== 'codes'}>
+            <MeetDaySection
+              summary={summary}
+              resultCount={workingState.results.length}
+              onRotateCode={handleRotateJoinCode}
+              onDelete={handleDeleteMeet}
+            />
+          </div>
         </div>
+
+        {/* UI group E (12/2, S18): results get a tab of their own once there are any. The federation pack leads; under
+            it the same five numbers and podiums the public show page and the post-meet report draw. */}
+        {hasResultsTab && results && (
+          <div role="tabpanel" id="panel-results" aria-labelledby="tab-results" hidden={shownTab !== 'results'} className="flex flex-col gap-6">
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+              <div className="flex flex-col gap-1 min-w-0">
+                <h2 className="zt-tab-head">{tabNo('results')}. Results</h2>
+                <p data-results-state="" className="text-[13px] leading-snug text-ink max-w-2xl">
+                  {results.isFinal
+                    ? 'Final.'
+                    : summary.listing.competitionStatus === 'completed'
+                      ? 'Provisional: the meet is completed but its results are not marked final. Set them to Final on the Listing tab.'
+                      : 'Provisional: the meet is not marked completed, so places can still change.'}
+                  {/* Who can see them. An unlisted meet has no show page until its results are marked as sent (037). */}
+                  {summary.listing.isPublicListed
+                    ? ' These are the placings on the public show page.'
+                    : summary.listing.resultsSubmittedAt
+                      ? ' The meet is unlisted; its show page opens by direct link only.'
+                      : ' The meet is unlisted, so it has no show page: list it on the Listing tab to publish these placings.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {summary.listing.isPublicListed && isLiveBackend() && <Key href={`/shows/${summary.slug}`} variant="line" className="!min-h-11 !px-4 !text-[12px]">Open show page</Key>}
+                {summary.listing.competitionStatus === 'completed' && summary.listing.isPublicListed && isLiveBackend() && (
+                  <Key href={reportHref(summary.slug)} variant="line" className="!min-h-11 !px-4 !text-[12px]">Post-meet report</Key>
+                )}
+              </div>
+            </div>
+            {summary.listing.competitionStatus === 'completed' && (
+              <ResultsPackSection summary={summary} state={workingState} onMarkSubmitted={handleMarkResultsSubmitted} />
+            )}
+            <ResultsStats totals={results.totals} headingId="editor-field-heading" headingAs="h3" />
+            {summary.listing.importedFrom ? (
+              <p data-results-imported="" className="text-[13px] leading-snug text-ink max-w-2xl">
+                Imported show: its placings are the ones published by {summary.listing.importedFrom.sourceName}, and they are locked.
+                {summary.listing.isPublicListed && isLiveBackend() ? ' The show page prints them.' : ' The show page prints them once the show is listed.'}
+              </p>
+            ) : results.hasScores ? (
+              <PodiumBlocks divisions={results.divisions} />
+            ) : (
+              <p className="text-[13px] leading-snug text-ink-muted">No scores recorded yet.</p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* UI group D (12/2, part 2 audit S7): one 48 px bar for the whole meet. It saves whichever tabs are dirty (builder,
@@ -925,7 +1064,7 @@ export default function PromoterMeetDetailClient({ serverId }: PromoterMeetDetai
         message={eventFormOpen
           ? navBlockedAt
             ? { text: 'Save or cancel the event form first. The other tabs stay locked until you do.', tone: 'red' }
-            : { text: anyDirty ? `Event form open: Save here does not include its draft. ${unsavedLabel(dirtyNames)}` : 'Event form open: Save Event or Cancel it on the Events tab.' }
+            : { text: anyDirty ? `Event form open: Save here does not include its draft. ${unsavedLabel(dirtyNames)}` : 'Event form open: Save Event or Cancel it under Events on the Setup tab.' }
           : null}
         reasonId="meet-save-why"
         onSave={handleSaveAll}

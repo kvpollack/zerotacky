@@ -17,7 +17,9 @@ import pkg from '@/package.json';
 // with the active one filled in ink; Mode / Join a Meet / Account on their own ruled row underneath from lg up, Kurt
 // 11/3, so a signed-in promoter's My Meets never fights the actions for width); the footer is a title block with the stone
 // in the logo cell. Copy is unchanged from the 10/26 shell; only the drawing changed. Phones (MS-13): the wordmark
-// row keeps the meet-day actions, the nav is one scrolling row underneath (LT-07 scrolls the active item into view).
+// row keeps the meet-day actions, the nav sits underneath. Kurt 12/2: below sm the nav is a grid of three columns
+// (two rows for a signed-in account, Home to My Meets), so no link is off screen; from sm up it is the one row it was
+// (it still scrolls there if it must, and LT-07 brings the active item into view).
 interface WebsiteShellProps {
   activeNav?: 'home' | 'how' | 'shows' | 'join' | 'gyms' | 'athletes' | 'account' | 'promoter';
   brand?: ZtTheme | null;   // 030: a gym's or show's own colours; Phase 3: they reach the promoter slots only
@@ -92,11 +94,11 @@ export default function WebsiteShell({ activeNav, brand = null, sheet, children 
 
               {/* nav: full-width row on phones (order-last), the second cell of the first row from lg up. Scrolls at
                   every width; the actions sit on their own row from lg up, so nothing shares this row but the wordmark. */}
-              <div className="bg-sheet flex items-center min-w-0 h-11 lg:h-14 relative col-span-full lg:col-span-1 order-last lg:order-none border-t border-rule lg:border-t-0">
+              <div className="bg-sheet flex items-center min-w-0 sm:h-11 lg:h-14 relative col-span-full lg:col-span-1 order-last lg:order-none border-t border-rule lg:border-t-0">
                 <nav
                   id="zt-primary-nav"
                   aria-label="Primary website navigation"
-                  className="flex items-stretch h-11 lg:h-14 w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pr-10"
+                  className="zt-nav-grid grid grid-cols-3 sm:flex sm:items-stretch sm:h-11 lg:h-14 w-full sm:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:pr-10"
                 >
                   {NAV_ITEMS.map((item) => {
                     const isActive = activeNav === item.id;
@@ -109,7 +111,7 @@ export default function WebsiteShell({ activeNav, brand = null, sheet, children 
                   <PromoterNavLink active={activeNav === 'promoter'} />
                 </nav>
                 {/* LT-07: right-edge fade says the row scrolls (invisible over empty sheet when everything fits) */}
-                <div aria-hidden="true" className="pointer-events-none absolute right-0 inset-y-0 w-10 bg-gradient-to-l from-sheet to-transparent" />
+                <div aria-hidden="true" className="hidden sm:block pointer-events-none absolute right-0 inset-y-0 w-10 bg-gradient-to-l from-sheet to-transparent" />
                 <NavActiveScroll navId="zt-primary-nav" active={activeNav} />
               </div>
 

@@ -675,6 +675,48 @@ body { font-family: var(--font-sans); }
 /* shown on the website only (the lock on a locked choice, group D S16) */
 .zt-web-only { display: none; }
 
+/* UI group E (12/2, part 2 audit S9 / S11 / S15 / S17 / S18 / S19 / S20 / S21 / S22, and Kurt's nav decision).
+   Website only. Phone nav (Kurt 12/2): below 640 px the primary nav is three columns, two rows for a signed-in
+   account, so no link sits off screen. Each link is a 44 px cell; a label too long for its cell wraps to two lines. */
+@media (max-width: 639.98px) {
+  [data-zt-web] .zt-nav-grid > a { height: 44px; min-width: 0; justify-content: center; text-align: center; padding-inline: 4px; white-space: normal; line-height: 1.1; }
+  [data-zt-web] .zt-nav-grid > a:nth-child(3n) { border-right-width: 0; }
+  [data-zt-web] .zt-nav-grid > a:nth-child(n+4) { border-top: 1px solid var(--rule); }
+}
+
+/* S15: the option notes on the Setup tab. The chosen option's line prints; the rest sit behind one text link. */
+[data-zt-web] .zt-more-help { margin-top: 2px; }
+[data-zt-web] .zt-more-help > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--pen); text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+[data-zt-web] .zt-more-help > summary::-webkit-details-marker { display: none; }
+[data-zt-web] .zt-more-help > summary::after { content: '+'; margin-left: 6px; text-decoration: none; display: inline-block; }
+[data-zt-web] .zt-more-help[open] > summary::after { content: '\2212'; }
+
+/* S17: the check-in desk and the registrations list on a phone. Below 640 px a row is a block of labelled cells, two
+   to a line, so nothing sits off screen behind a sideways scroll. The column heads print as a cap over each cell.
+   From 640 px up it is the same table as before. */
+@media (max-width: 639.98px) {
+  [data-zt-web] .zt-stack-table, [data-zt-web] .zt-stack-table > tbody { display: block; width: 100%; }
+  [data-zt-web] .zt-stack-table > thead { display: none; }
+  [data-zt-web] .zt-stack-table > tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; padding: 14px 0; }
+  [data-zt-web] .zt-stack-table > tbody > tr > td { display: block; min-width: 0; padding: 0; text-align: left; white-space: normal; }
+  [data-zt-web] .zt-stack-table > tbody > tr > td[data-wide], [data-zt-web] .zt-stack-table > tbody > tr > td[colspan] { grid-column: 1 / -1; }
+  [data-zt-web] .zt-stack-table > tbody > tr > td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  [data-zt-web] .zt-stack-table td > div { justify-content: flex-start; }
+  [data-zt-web] .zt-stack-table button, [data-zt-web] .zt-stack-table select, [data-zt-web] .zt-stack-table input { min-height: 44px; }
+  [data-zt-web] .zt-stack-table td[data-wide] select, [data-zt-web] .zt-stack-table td[data-wide] input { width: 100%; max-width: none; }
+  /* The desk pairs its two read-only cells (Class, Paid) so the line they share is a short one. Only Paid moves, and
+     it holds nothing that takes focus, so the tab order is still the order on screen. */
+  [data-zt-web] .zt-stack-table[data-desk] > tbody > tr > td:nth-child(1) { order: 1; }
+  [data-zt-web] .zt-stack-table[data-desk] > tbody > tr > td:nth-child(2) { order: 2; }
+  [data-zt-web] .zt-stack-table[data-desk] > tbody > tr > td:nth-child(3) { order: 3; }
+  [data-zt-web] .zt-stack-table[data-desk] > tbody > tr > td:nth-child(4) { order: 4; }
+  [data-zt-web] .zt-stack-table[data-desk] > tbody > tr > td:nth-child(5) { order: 5; }
+  [data-zt-web] .zt-stack-table[data-desk] > tbody > tr > td:nth-child(8) { order: 6; }
+  [data-zt-web] .zt-stack-table[data-desk] > tbody > tr > td:nth-child(6) { order: 7; }
+  [data-zt-web] .zt-stack-table[data-desk] > tbody > tr > td:nth-child(7) { order: 8; }
+  [data-zt-web] .zt-stack-table[data-desk] > tbody > tr > td:nth-child(9) { order: 9; }
+}
+
 /* Print (11/5, comp-prep sheet): paper is the bright sheet whatever the venue toggle says; the shell's header and
    footer hide (.zt-print-hide: unlayered, so it beats .zt-block's display:grid, which Tailwind's print:hidden cannot)
    and the frame's grey ground goes white. No named landscape page: a named page on the sheet forces a page break

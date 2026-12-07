@@ -107,7 +107,7 @@ export default function BroadcastSection({ meetId, meetName, meetDate = '', regi
   return (
     <section className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-5" aria-labelledby="broadcast-heading">
       <div className="border-b border-zt-border pb-3">
-        <h2 id="broadcast-heading" className="zt-sub-head">Email the athletes</h2>
+        <h3 id="broadcast-heading" className="zt-sub-head">Email the athletes</h3>
         <p className="text-xs text-zt-muted mt-0.5">
           A message from you to the athletes registered for {meetName || 'this show'}: schedule, weigh-in, parking, a change. It goes out from ZeroTacky
           with replies to your account email. Up to {BROADCAST_LIMITS.perDay} sends a day per show, {BROADCAST_LIMITS.recipients} athletes each. Athletes can opt out of these (not of their registration emails).

@@ -8,13 +8,21 @@ mail live. M0 through M5 are done; M6 is done except one line (below). The 11/3 
 22 shipped. Live main `c6155e98` (11/13, archive refresh workflow green on prod) with UI pass 1 queued on top (11/18); before that `c86ee6b1` (11/12: kg / m, 059 to 061: a meet picks pounds and feet or kilograms and meters once, locked after the first result; labels follow it everywhere; numbers stored as entered; PR board and group picker normalise across shows; adopted kg-only archive shows stay metric; scope note `audits/slate-2026-11-12-kg-m-scope.md`). Astra kg / m audit closed, 10 of 10 + D1 / D2 (061, notes "kg / m audit fixes"); live multi-device recheck 30 of 30 on 5 browser contexts (phone, tablet, desktop). 845 tests. Astra GP audit (11/10) closed, 13 of 13 fixed. Jess has the gym and meet invite links and the feature email (11/10). The product is feature-complete against this plan; what is left is Kurt's set-up list and the held items, so the next step is a dry run, not a build.
 
 **Shipped since the 10/21 entries below (newest first)**
-- 12/2 UI group D, signed-in forms (no migration; part 2 S1, S5, S7, S8, S10, S14, S16; built locally, push pending
-  Kurt's go): one field grammar on the website (11 px caps label, framed 44 px control) with the scorer's own cells
+- 12/3 UI group E, promoter and admin structure (migration 063: on staging, prod pending Kurt's go, and the code
+  runs without it;
+  part 2 S9, S11, S15, S17 to S22 and Kurt's two group D decisions): the phone nav is two rows of three with nothing
+  off screen; the colour fix key shows only when the passing colour is in the same family; Account opens on a hub
+  (membership, next meet, gym, admin counts); My Meets is grouped Upcoming and Completed with a "Needs you" list per
+  row and a List show key on hidden results; the meet editor has five tabs (Setup, Listing, Entries, Meet Day,
+  Results) with the desk and registrations tables stacked on a phone; import row keys are outlines with a gym band;
+  one admin band across the three queues; the claims queue keeps "Decided, last 7 days" with Undo (063). 1,002
+  tests; notes "UI group E". This closes the part 2 build order.
+- 12/2 UI group D, signed-in forms (no migration; part 2 S1, S5, S7, S8, S10, S14, S16): one field grammar on the website (11 px caps label, framed 44 px control) with the scorer's own cells
   unchanged pixel for pixel; one hatched disabled key in place of dimmed pen keys; a locked choice keeps its ink key
   with a lock; the meet header is one status line, the name and one key, and every tab opens with one heading tier;
   one 48 px save bar names the unsaved tabs, saves builder, Listing and Staff in one press and prints the last saved
   time, and the same bar is on Account and My Gym; a refused colour is said once with a key that applies the nearest
-  colour that passes. 965 tests; notes "UI group D". Group E (S9, S11, S15, S17 to S22) is next.
+  colour that passes. 965 tests; notes "UI group D".
 - 12/1 UI group C, public content order and one status function (no migration; part 2 S13, S18 public half, S25 and
   merged-audit rows 7, 8, 12, 14, 15, 16, 17, 19, 23): one `meetStatus` function behind
   every status word (show, register, dashboard, lists, chips, scorer REV), with "Date passed" for a show still stored

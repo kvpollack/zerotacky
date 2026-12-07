@@ -43,6 +43,8 @@ interface ListingSectionProps {
   ownerEmailUnconfirmed?: boolean;
   // 046: logo uploads go through the browser Supabase client; null (demo / no backend) hides the upload key.
   sb?: SupabaseClient | null;
+  // UI group E (12/2, S15): the editor has five tabs and numbers them itself; Listing is tab 2.
+  tabNumber?: number;
 }
 
 // Flat text form of a listing. Kept as strings so the inputs are controlled and comparison is trivial.
@@ -173,6 +175,7 @@ export default function ListingSection({
   onRequestSave,
   ownerEmailUnconfirmed = false,
   sb = null,
+  tabNumber = 2,
 }: ListingSectionProps) {
   const [draft, setDraft] = useState<ListingDraft>(() => toDraft(listing));
   const [saving, setSaving] = useState(false);
@@ -271,7 +274,7 @@ export default function ListingSection({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zt-border pb-3">
         <div>
-          <h2 className="zt-tab-head">5. Show Listing &amp; Lifecycle</h2>
+          <h2 className="zt-tab-head">{tabNumber}. Show Listing &amp; Lifecycle</h2>
           <p className="text-xs text-zt-muted mt-0.5">
             {isLiveBackend() ? (
               <>
@@ -392,8 +395,8 @@ export default function ListingSection({
           </select>
           <p id="listing-auto-accept-help" className="text-[11px] text-zt-muted mt-1">
             {draft.autoAccept
-              ? 'Athletes land on the roster the moment they register and get a "you are in" email. You can still decline anyone from the Registrations tab. Waitlist and cap rules still apply.'
-              : 'Entries wait in the Registrations tab until you accept or decline each one. Athletes get a "received" email now and a decision email later.'}
+              ? 'Athletes land on the roster the moment they register and get a "you are in" email. You can still decline anyone under Registrations on the Entries tab. Waitlist and cap rules still apply.'
+              : 'Entries wait under Registrations on the Entries tab until you accept or decline each one. Athletes get a "received" email now and a decision email later.'}
           </p>
         </div>
 

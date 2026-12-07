@@ -8,12 +8,15 @@ export function Cap({ children, className = '', as: Tag = 'div', id }: { childre
   return <Tag id={id} className={`zt-cap text-[11px] font-medium tracking-[0.08em] uppercase text-ink-muted ${className}`}>{children}</Tag>;
 }
 
-export type KeyVariant = 'ink' | 'line' | 'pen';
+// 'danger' (UI group E, S22): the red outline key for an action that takes something away. It is its own variant
+// because red classes added after the line variant lost to its ink rule and ink text in the built stylesheet.
+export type KeyVariant = 'ink' | 'line' | 'pen' | 'danger';
 const KEY_BASE = 'inline-flex items-center justify-center gap-2.5 min-h-12 px-5 font-bold text-sm uppercase tracking-[0.04em] no-underline text-center transition outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-pen focus-visible:outline-offset-2';
 const KEY_VARIANT: Record<KeyVariant, string> = {
   ink: 'bg-ink text-sheet hover:bg-pen hover:text-pen-label',
   line: 'border-2 border-rule text-ink hover:bg-ink hover:text-sheet',
   pen: 'bg-pen text-pen-label hover:bg-ink hover:text-sheet',
+  danger: 'border-2 border-redpen text-redpen hover:bg-redpen hover:text-sheet',
 };
 export function keyClass(variant: KeyVariant = 'ink', extra = ''): string {
   return `${KEY_BASE} ${KEY_VARIANT[variant]} ${extra}`;

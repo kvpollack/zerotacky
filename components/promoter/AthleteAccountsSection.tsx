@@ -69,7 +69,7 @@ export default function AthleteAccountsSection({ athletes, divisions, links, onL
   return (
     <section className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-4 mt-4" aria-labelledby="athlete-accounts-heading">
       <div className="border-b border-zt-border pb-3">
-        <h2 id="athlete-accounts-heading" className="zt-sub-head">Linked Accounts ({links.length} of {athletes.length})</h2>
+        <h3 id="athlete-accounts-heading" className="zt-sub-head">Linked Accounts ({links.length} of {athletes.length})</h3>
         <p className="text-xs text-zt-muted mt-0.5">
           Link a roster athlete to their ZeroTacky username and this show appears in their Show History once you mark
           results Final. Athletes accepted from a registration are linked automatically. Ask the athlete for the

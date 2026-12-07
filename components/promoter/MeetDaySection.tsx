@@ -93,7 +93,7 @@ export default function MeetDaySection({ summary, resultCount, onRotateCode, onD
       label: 'Promoter / Admin Phone: Open This Meet',
       path: summary.joinCode ? `/join?code=${summary.joinCode}` : '/join',
       fullUrl: joinUrl,
-      help: 'Open on the admin phone, pick Promoter and enter the admin PIN from the Meet tab. The phone attaches to this meet; check the meet name before scoring. Opening /scorer on its own shows whatever meet that phone had last.',
+      help: 'Open on the admin phone, pick Promoter and enter the admin PIN from the Setup tab. The phone attaches to this meet; check the meet name before scoring. Opening /scorer on its own shows whatever meet that phone had last.',
     },
     {
       key: 'join',
@@ -116,7 +116,7 @@ export default function MeetDaySection({ summary, resultCount, onRotateCode, onD
   return (
     <section className="bg-zt-surface border border-zt-border rounded-2xl p-5 space-y-5">
       <div className="border-b border-zt-border pb-3">
-        <h2 className="zt-sub-head">Codes &amp; Screen Links</h2>
+        <h3 className="zt-sub-head">Codes &amp; Screen Links</h3>
         <p className="text-xs text-zt-muted mt-0.5">
           {isLiveBackend()
             ? 'Meet-day codes and screen links for this meet. The join code is checked on every write from a volunteer phone.'
