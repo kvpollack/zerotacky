@@ -8,8 +8,7 @@ mail live. M0 through M5 are done; M6 is done except one line (below). The 11/3 
 22 shipped. Live main `c6155e98` (11/13, archive refresh workflow green on prod) with UI pass 1 queued on top (11/18); before that `c86ee6b1` (11/12: kg / m, 059 to 061: a meet picks pounds and feet or kilograms and meters once, locked after the first result; labels follow it everywhere; numbers stored as entered; PR board and group picker normalise across shows; adopted kg-only archive shows stay metric; scope note `audits/slate-2026-11-12-kg-m-scope.md`). Astra kg / m audit closed, 10 of 10 + D1 / D2 (061, notes "kg / m audit fixes"); live multi-device recheck 30 of 30 on 5 browser contexts (phone, tablet, desktop). 845 tests. Astra GP audit (11/10) closed, 13 of 13 fixed. Jess has the gym and meet invite links and the feature email (11/10). The product is feature-complete against this plan; what is left is Kurt's set-up list and the held items, so the next step is a dry run, not a build.
 
 **Shipped since the 10/21 entries below (newest first)**
-- 12/3 UI group E, promoter and admin structure (migration 063: on staging, prod pending Kurt's go, and the code
-  runs without it;
+- 12/3 UI group E, promoter and admin structure (migration 063, on prod 12/7;
   part 2 S9, S11, S15, S17 to S22 and Kurt's two group D decisions): the phone nav is two rows of three with nothing
   off screen; the colour fix key shows only when the passing colour is in the same family; Account opens on a hub
   (membership, next meet, gym, admin counts); My Meets is grouped Upcoming and Completed with a "Needs you" list per

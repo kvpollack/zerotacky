@@ -2184,7 +2184,11 @@ Known:
   and is not logged.
 - The Results tab reads the last saved state, not unsaved edits. An imported show prints no podiums there; it says
   whose placings they are.
-- The four screenshots in the first-show guide (`/guide/*.png`) still show the eight-tab bar.
+- First-show guide screenshots: all 17 were stale (eight showed the eight-tab bar, the rest predated groups A to E),
+  not four. Reshot 12/8 on the five-tab editor (`~/.aki/tmp/zt/shots/guide_reshoot.py`, staging fixture Iron
+  Harbor with its 5 events and 15 made-up athletes reseeded). `GUIDE_IMAGE_SIZES` recomputed from the PNG headers;
+  the scoreboard image now comes from the built-in demo board (made-up names), and its alt text says what it shows.
+  `02-my-meets.png` is sized but not used by any step.
 - Group A's probe opens each meet's first tab, which is now the stacked Setup tab, so it reaches what used to sit on
   the Divisions, Events and Stations tabs. Two placeholders it met there are fixed on the promoter host ("New
   division, e.g. Novice Women", "New station, e.g. Station 3"). It also met the end-of-list reorder arrows (the first
