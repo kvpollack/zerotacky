@@ -67,7 +67,7 @@ describe('SyncController: publish + join', () => {
     assert.equal(remote.state.meet.id, link.meetId);
     assert.equal(remote.state.athletes.length, admin.state.athletes.length);
     judge.state = remote.state;
-    const jl = judge.ctl.attach(remote); await judge.ctl.checkAdminPin('1050');   // 011: scores need the grant a correct PIN issues
+    const jl = judge.ctl.attach(remote); await judge.ctl.checkAdminPin(srv.db.meets[0].admin_pin);   // 011: scores need the grant a correct PIN issues
     assert.equal(jl.role, 'device');
     assert.equal(jl.joinCode, 'JC0001');
     assert.equal(judge.ctl.status.state, 'idle');
@@ -111,7 +111,7 @@ describe('SyncController: scores flow between phones', () => {
     const judge = phone(srv, 'judge1', { meet: {}, divisions: [], events: [], athletes: [], results: [] }, clock);
     const remote = await judge.ctl.lookupJoinCode('JC0001');
     judge.state = remote.state;
-    judge.ctl.attach(remote); await judge.ctl.checkAdminPin('1050');   // 011: scores need the grant a correct PIN issues
+    judge.ctl.attach(remote); await judge.ctl.checkAdminPin(srv.db.meets[0].admin_pin);   // 011: scores need the grant a correct PIN issues
     const board = phone(srv, 'board1', { meet: {}, divisions: [], events: [], athletes: [], results: [] }, clock);
     const r2 = await board.ctl.lookupJoinCode('JC0001');
     board.state = r2.state; board.ctl.attach(r2);
@@ -264,7 +264,7 @@ describe('SyncController: config republish reaches judge phones', () => {
     const judge = phone(srv, 'judge1', { meet: {}, divisions: [], events: [], athletes: [], results: [] }, clock);
     const remote = await judge.ctl.lookupJoinCode('JC0001');
     judge.state = remote.state;
-    judge.ctl.attach(remote); await judge.ctl.checkAdminPin('1050');   // 011: scores need the grant a correct PIN issues
+    judge.ctl.attach(remote); await judge.ctl.checkAdminPin(srv.db.meets[0].admin_pin);   // 011: scores need the grant a correct PIN issues
     return { srv, admin, judge, remote };
   }
   // 10/26: the splash hides Resume for a completed meet, read off the link; the pull keeps it current.
@@ -344,7 +344,7 @@ describe('SyncController: resilience (verifier findings)', () => {
     const judge = phone(srv, 'judge1', { meet: {}, divisions: [], events: [], athletes: [], results: [] }, clock);
     const remote = await judge.ctl.lookupJoinCode('JC0001');
     judge.state = remote.state;
-    judge.ctl.attach(remote); await judge.ctl.checkAdminPin('1050');   // 011: scores need the grant a correct PIN issues
+    judge.ctl.attach(remote); await judge.ctl.checkAdminPin(srv.db.meets[0].admin_pin);   // 011: scores need the grant a correct PIN issues
     return { srv, admin, judge };
   }
   test('walk-on + score + rack pin flushes athletes before results (FK order), one tick', async () => {
@@ -409,7 +409,7 @@ describe('SyncController: resilience (verifier findings)', () => {
     assert.ok(judge.state.results.some((r) => r.reps === 5));   // public read still works
     // re-join with the current code: the flag clears and the queue drains
     srv.db.meets[0].join_code = 'JC0001';
-    judge.ctl.attach(await judge.ctl.lookupJoinCode('JC0001')); await judge.ctl.checkAdminPin('1050');
+    judge.ctl.attach(await judge.ctl.lookupJoinCode('JC0001')); await judge.ctl.checkAdminPin(srv.db.meets[0].admin_pin);
     await judge.ctl.tick();
     assert.equal(judge.ctl.status.denied, false);
     assert.equal(judge.ctl.status.pending, 0);
@@ -817,7 +817,7 @@ describe('SyncController account binding + publish errors (gate round)', () => {
     await admin.ctl.publish({ slug: 'r5b' });
     const judge = phone(srv, 'j-r5b', P.getInitialSeedState('york-iron-2026'), clock);
     const remote = await judge.ctl.lookupJoinCode(admin.ctl.link.joinCode);
-    judge.state = remote.state; judge.ctl.attach(remote); await judge.ctl.checkAdminPin('1050');   // 011: scores need the grant a correct PIN issues
+    judge.state = remote.state; judge.ctl.attach(remote); await judge.ctl.checkAdminPin(srv.db.meets[0].admin_pin);   // 011: scores need the grant a correct PIN issues
     judge.mutate((s) => score(s, 0, 0, { reps: 5, locked: true }, T += 1000));
     await judge.ctl.tick();
     await admin.ctl.tick();
@@ -840,7 +840,7 @@ describe('SyncController account binding + publish errors (gate round)', () => {
     await admin.ctl.publish({ slug: 'h2' });
     const judge = phone(srv, 'j-h2', P.getInitialSeedState('york-iron-2026'), clock);
     const remote = await judge.ctl.lookupJoinCode(admin.ctl.link.joinCode);
-    judge.state = remote.state; judge.ctl.attach(remote); await judge.ctl.checkAdminPin('1050');   // 011: scores need the grant a correct PIN issues
+    judge.state = remote.state; judge.ctl.attach(remote); await judge.ctl.checkAdminPin(srv.db.meets[0].admin_pin);   // 011: scores need the grant a correct PIN issues
     const walkon = { ...judge.state.athletes[0], id: 'walkon-h2', name: 'Walk On', lotNumber: 99 };
     judge.mutate((s) => ({ ...s, athletes: [...s.athletes, walkon] }));
     await judge.ctl.tick();

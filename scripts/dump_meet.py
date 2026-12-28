@@ -16,8 +16,9 @@ Credentials come from --env (default .env.local: NEXT_PUBLIC_SUPABASE_URL / NEXT
 or from SUPABASE_URL / SUPABASE_ANON_KEY in the environment. Keys, tokens and passwords are never printed.
 
 What a dump holds: the meet row, divisions, events, athletes, results, live_state, as returned by PostgREST
-(select=*). Without --join-code the meet row has only the anon-visible columns, so a restore from it resets
-admin_pin to the schema default (1050) unless --admin-pin is given. With --join-code the dump holds the join
+(select=*). Without --join-code the meet row has only the anon-visible columns, so the dump has no admin_pin:
+a restore over an existing meet keeps that meet's PIN, and a restore to a new slug needs --admin-pin (since
+064 the server refuses a new meet with no PIN). With --join-code the dump holds the join
 code and admin PIN: keep it out of chat and git (dumps/ is gitignored).
 
 What a restore does: calls zt_publish_meet with the dumped meet/divisions/events/athletes/results. Same rules
@@ -189,7 +190,7 @@ def restore(api: Api, dump_path: Path, slug: str | None, admin_pin: str | None) 
         meet["admin_pin"] = admin_pin
     if "admin_pin" not in meet:
         print("warning: dump has no admin_pin (taken without --join-code) and no --admin-pin given; "
-              "the PIN will be the schema default 1050 after restore", file=sys.stderr)
+              "an existing meet keeps its PIN, and a new meet is refused until --admin-pin is given", file=sys.stderr)
 
     def strip(rows: list[dict], drop: tuple[str, ...]) -> list[dict]:
         return [{k: v for k, v in r.items() if k not in drop} for r in rows]

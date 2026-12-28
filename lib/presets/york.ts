@@ -1,4 +1,5 @@
 import type { AppState, Athlete, Division, EventDef, Meet } from '../types';
+import { randomPin } from '../pin';
 
 export function getYorkSeedState(): AppState {
   const meetId = 'york-iron-2026';
@@ -12,7 +13,7 @@ export function getYorkSeedState(): AppState {
     tiebreakerRule: 'lookback',
     availablePlates: [100, 55, 45, 35, 25, 15, 10, 5, 2.5],
     collarWeightPerPair: 5,
-    adminPin: '1050',
+    adminPin: randomPin(),   // 064 (SEC-01): the server refuses the old shared 1050
   };
 
   const divisions: Division[] = [

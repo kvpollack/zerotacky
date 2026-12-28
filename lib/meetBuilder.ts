@@ -22,6 +22,7 @@ import { normalizeImplementLabel, normalizeMaxTiebreak, normalizeScoringType } f
 import { DEFAULT_PLATES, normalizeUnits } from './units';
 import { validateEventSpec } from './events/spec';
 import { getInitialSeedState, MEET_PRESETS } from './presets';
+import { randomPin } from './pin';
 import { normalizeEventOrder } from './engine/eventOrder';
 import type { RosterPlan } from './roster/import';
 
@@ -70,7 +71,7 @@ export function createBlankMeet(name: string, date?: string): AppState {
       tiebreakerRule: DEFAULT_TIEBREAKER,
       availablePlates: [...DEFAULT_PLATES.imperial],   // blank meet is imperial (units default); KM-08
       collarWeightPerPair: 0,
-      adminPin: '1050',
+      adminPin: randomPin(),   // 064 (SEC-01): no shared starting PIN; Setup shows this one
     },
     divisions: [],
     athletes: [],
@@ -143,8 +144,8 @@ export function normalizeState(raw: unknown): AppState {
     collarWeightPerPair: Number(rawMeet.collarWeightPerPair) || 0,
     ...(rawMeet.units === 'metric' ? { units: 'metric' as const } : {}),   // 059: absent = imperial
     // Absent stays absent (R1, Astra rehearsal 10/17): a phone that joined by code never receives the PIN (007), and
-    // filling in '1050' here made useRoleLock compare locally instead of asking the server. createBlankMeet and the
-    // presets still start a fresh local meet at '1050'.
+    // filling in a default here made useRoleLock compare locally instead of asking the server. createBlankMeet and the
+    // York preset start a fresh local meet on a random PIN (064).
     ...(typeof rawMeet.adminPin === 'string' && rawMeet.adminPin.trim() !== '' ? { adminPin: rawMeet.adminPin.trim() } : {}),
     isDemo,
     stations,

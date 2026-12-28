@@ -59,7 +59,7 @@ describe('judge grants (011)', () => {
     const { srv, joined } = await setup();
     assert.equal(await joined.ctl.checkAdminPin('0000'), false);
     assert.equal(joined.ctl.link.grant ?? null, null);
-    assert.equal(await joined.ctl.checkAdminPin('1050'), true);
+    assert.equal(await joined.ctl.checkAdminPin(srv.db.meets[0].admin_pin), true);
     assert.ok(joined.ctl.link.grant);
     assert.equal(joined.ctl.canScore, true);
     assert.equal(srv.db.grants.at(-1).device_id, 'spectator1');
@@ -73,7 +73,7 @@ describe('judge grants (011)', () => {
 
   test('rotating the join code kills every grant: the next write is refused until the PIN is proved again', async () => {
     const { srv, joined } = await setup();
-    await joined.ctl.checkAdminPin('1050');
+    await joined.ctl.checkAdminPin(srv.db.meets[0].admin_pin);
     srv.db.meets[0].join_code = 'NEWCODE';
     joined.mutate((s) => score(s, 2));
     await joined.ctl.tick();
@@ -83,7 +83,7 @@ describe('judge grants (011)', () => {
 
   test('leaving the meet revokes the grant on the server', async () => {
     const { srv, joined } = await setup();
-    await joined.ctl.checkAdminPin('1050');
+    await joined.ctl.checkAdminPin(srv.db.meets[0].admin_pin);
     const token = joined.ctl.link.grant;
     joined.ctl.unlink();
     await new Promise((r) => setTimeout(r, 0));
@@ -132,7 +132,7 @@ describe('025: athlete writes need a grant; rack pins by join code', () => {
 
   test('a grant holder still upserts athlete rows (walk-ons, scratches)', async () => {
     const { srv, joined } = await setup();
-    const token = await joined.ctl.checkAdminPin('1050');
+    const token = await joined.ctl.checkAdminPin(srv.db.meets[0].admin_pin);
     assert.ok(token, 'PIN mints a grant');
     joined.mutate((s) => ({ ...s, athletes: [...s.athletes, { id: 'ath-floor', divisionId: s.divisions[0].id, name: 'Floor Walk-On', lotNumber: 60, status: 'active', rackHeights: {} }] }));
     await joined.ctl.tick();

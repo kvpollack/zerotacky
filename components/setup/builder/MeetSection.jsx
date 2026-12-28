@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ALL_POSSIBLE_PLATES } from '@/lib/constants';
 import { slugify } from '@/lib/meetBuilder';
 import { TIEBREAKER_OPTIONS } from '@/lib/engine/tiebreak';
+import { randomPin } from '@/lib/pin';
 
 // Plain-language copies of the engine rules. Keep in step with lib/engine/runOrder.ts and lib/engine/scoring.ts.
 export const RUN_ORDER_OPTIONS = [
@@ -161,9 +162,10 @@ export default function MeetSection({
               updateMeetConfig({ adminPin: digits });
             }}
             onBlur={() => {
-              // R1: an absent PIN (phone that joined by code) stays absent; a typed PIN shorter than 4 digits resets
+              // R1: an absent PIN (phone that joined by code) stays absent; a typed PIN shorter than 4 digits is replaced
+              // by a fresh random one (064: there is no shared default)
               const cur = String(meet.adminPin ?? '');
-              if (cur.length > 0 && cur.length < 4) updateMeetConfig({ adminPin: '1050' });
+              if (cur.length > 0 && cur.length < 4) updateMeetConfig({ adminPin: randomPin() });
             }}
             className="w-full mt-1 bg-zt-inset border border-zt-border-strong rounded-xl px-3 py-2 text-sm font-mono font-bold text-zt-text"
           />

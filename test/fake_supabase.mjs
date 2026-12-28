@@ -62,7 +62,7 @@ export function fakeServer() {
       if (parts[3] === 'zt_check_admin_pin') {
         const code = String(body.p_code || '').trim().toUpperCase();
         const m = db.meets.find((x) => x.join_code === code);
-        if (!m || body.p_pin == null || String(m.admin_pin ?? '1050') !== String(body.p_pin).trim()) return reply(200, null);
+        if (!m || body.p_pin == null || m.admin_pin == null || String(m.admin_pin) !== String(body.p_pin).trim()) return reply(200, null);   // 064: no shared default
         const token = `grant-${db.grants.length + 1}-${code}`;
         db.grants.push({ token, meet_id: m.id, device_id: body.p_device_id ?? null, join_code: code, revoked_at: null });
         return reply(200, token);
@@ -93,8 +93,10 @@ export function fakeServer() {
       const scored = db.athletes.find((a) => a.meet_id === m.id && !keepAth.has(a.id) && db.results.some((r) => r.meet_id === m.id && r.athlete_id === a.id));
       if (scored) return reply(400, { message: `${scored.name} has a recorded result and cannot be removed from the roster. Mark the athlete withdrawn on meet day instead.` });
       const join_code = existing?.join_code ?? `JC${String(++joinCodeCounter).padStart(4, '0')}`;
-      // 008: a null admin_pin keeps the server's
-      if (m.admin_pin == null) m.admin_pin = existing?.admin_pin ?? '1050';
+      // 008: a null admin_pin keeps the server's. 064 (SEC-01): a new meet needs one, and 1050 is refused.
+      if (m.admin_pin == null) m.admin_pin = existing?.admin_pin ?? null;
+      if (m.admin_pin == null) return reply(400, { code: 'P0001', message: 'Set an admin PIN (4 to 6 digits) in Setup before publishing this meet.' });
+      if (String(m.admin_pin) === '1050') return reply(400, { code: 'P0001', message: 'PIN 1050 was the starting PIN for every meet and is no longer accepted. Set a different admin PIN in Setup, then try again.' });
       // 061 (KM-02): a publish that names the config stamp it was built on is refused when the server has moved on
       if (existing && typeof m.updated_at === 'string' && m.updated_at !== existing.updated_at) return reply(400, { code: 'P0001', message: `STALE_CONFIG: the setup changed on the server at ${existing.updated_at}; this phone last applied ${m.updated_at}` });
       delete m.updated_at;

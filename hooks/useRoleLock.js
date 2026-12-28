@@ -7,7 +7,8 @@ const ROLES = ['admin', 'judge', 'pitcrew', 'spectator'];
 const DEFAULT_TAB = { judge: 'judge', pitcrew: 'pitcrew', spectator: 'standings' };
 
 // `verifyPin(pin)` (optional) asks the server. It resolves true/false when this phone is linked to a server meet, or
-// null when it is not (local-only meet), in which case the PIN in local state applies ('1050' when the meet has none).
+// null when it is not (local-only meet), in which case the PIN in local state applies. A local meet with no PIN at all (a demo preset) unlocks with
+// 1050: that is a lock on this phone only, and the server refuses 1050 for any published meet (064).
 // R1 (Astra rehearsal 10/17): a linked phone is ALWAYS checked server-side, whatever its local state says. A joined
 // phone never receives the PIN (007), and anything in localStorage can be edited, so the local value is not evidence.
 // The role lock is a UX lock for volunteer phones; every privileged write is authorised on the server regardless.

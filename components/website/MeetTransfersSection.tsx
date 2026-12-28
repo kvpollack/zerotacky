@@ -1,6 +1,6 @@
 'use client';
-// 051 (Kurt 11/9): Account page side of meet transfers. Incoming requests get Accept / Decline; outgoing pending ones
-// can be cancelled; anything settled in the last 30 days is listed quietly. Renders nothing when there is nothing.
+// 051 (Kurt 11/9): Account page side of meet transfers. Incoming requests get Accept / Decline (064: with a choice to
+// keep the sender on the meet as an admin, off by default); outgoing pending ones can be cancelled; anything settled in the last 30 days is listed quietly. Renders nothing when there is nothing.
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Cap, keyClass, textLink } from '@/components/website/sheet';
@@ -11,6 +11,7 @@ import { cancelTransfer, fetchMyTransfers, partyLabel, respondTransfer, TRANSFER
 const NOTE = 'text-[13px] leading-snug text-ink-muted';
 const H2 = 'text-[22px] font-bold leading-tight text-ink';
 const SMALL = 'min-h-10 px-3.5 text-[12px] disabled:cursor-not-allowed';
+const CHECK = { accentColor: 'var(--pen)' } as const;
 
 function MeetLine({ t }: { t: MeetTransfer }) {
   return (
@@ -25,6 +26,7 @@ export default function MeetTransfersSection() {
   const [data, setData] = useState<MyTransfers | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [keep, setKeep] = useState<Record<string, boolean>>({});   // 064: transfer id -> keep the sender as an admin
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -49,7 +51,8 @@ export default function MeetTransfersSection() {
         <Cap as="span">Meets</Cap>
         <h2 id="transfers-heading" className={H2}>Meet transfers</h2>
         <p className={`${NOTE} max-w-2xl`}>
-          A promoter can hand a meet they built to your account. Accepting makes you the owner; they stay on the meet as an admin.
+          A promoter can hand a meet they built to your account. Accepting makes you the owner. The sender leaves the meet unless
+          you keep them as an admin, and when they leave the meet gets a new join code and admin PIN.
         </p>
       </div>
       {error && <p role="alert" className="text-[13px] font-bold text-pen">{error}</p>}
@@ -60,7 +63,11 @@ export default function MeetTransfersSection() {
               <MeetLine t={t} />
               <div className="flex flex-wrap items-center gap-2">
                 <span className={NOTE}>From {partyLabel(t.from)}</span>
-                <button type="button" className={keyClass('pen', SMALL)} disabled={busyId === t.id} onClick={() => void act(t.id, () => respondTransfer(sb, t.id, true))}>Accept</button>
+                <label className="flex items-center gap-2 text-[13px] text-ink cursor-pointer">
+                  <input type="checkbox" className="w-5 h-5 shrink-0" style={CHECK} checked={!!keep[t.id]} onChange={(e) => setKeep((k) => ({ ...k, [t.id]: e.target.checked }))} />
+                  Keep them on the meet as an admin
+                </label>
+                <button type="button" className={keyClass('pen', SMALL)} disabled={busyId === t.id} onClick={() => void act(t.id, () => respondTransfer(sb, t.id, true, !!keep[t.id]))}>Accept</button>
                 <button type="button" className={keyClass('line', SMALL)} disabled={busyId === t.id} onClick={() => void act(t.id, () => respondTransfer(sb, t.id, false))}>Decline</button>
               </div>
             </li>

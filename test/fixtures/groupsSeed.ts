@@ -14,7 +14,7 @@ export function getGroupsSeedState(): AppState {
     tiebreakerRule: 'event_wins',
     availablePlates: [100, 55, 45, 35, 25, 15, 10, 5, 2.5],
     collarWeightPerPair: 0,
-    adminPin: '1050',
+    adminPin: '4826',   // 064: the server refuses the old shared 1050
   };
 
   const divisions: Division[] = [

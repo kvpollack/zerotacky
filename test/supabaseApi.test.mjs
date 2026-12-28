@@ -238,7 +238,7 @@ function createFakePromoterDb(opts = {}) {
           date: params.p_date,
           owner_id: user.id,
           join_code: `JC${seq}`,
-          admin_pin: '1050',
+          admin_pin: '604815',   // 064: zt_create_meet draws a random PIN
           run_order_method: 'reverse_overall',
           tiebreaker_rule: 'event_wins',
           available_plates: [100, 55, 45, 35, 25, 15, 10, 5, 2.5],
@@ -835,6 +835,8 @@ describe('supabaseApi: getPublicMeetBySlug H1 secret check & submitRegistration'
       'results',
       'FRNC26',
       '1050',
+      '604815',
+      '482916',
       '@',
     ]) {
       expect(json.includes(forbidden)).toBe(false);

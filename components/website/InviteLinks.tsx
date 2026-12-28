@@ -69,7 +69,7 @@ export default function InviteLinks({ sb, kind, targetId, theme, idPrefix = 'inv
         No account yet on their side? Make an invite link and send it however you talk to them. Whoever opens it and
         signs up (or signs in) becomes the owner of this {noun} right away, no claim form and no review. Links work
         once and expire in 14 days; you can withdraw one before it is used.
-        {kind === 'meet' ? ' You stay on the meet as an admin after they accept.' : ''}
+        {kind === 'meet' ? ' You leave the meet when they accept unless they choose to keep you as an admin.' : ''}
       </p>
       {open.map((inv) => (
         <div key={inv.id} className={t.box}>

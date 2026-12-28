@@ -35,7 +35,7 @@ describe('register: public meet shape (H1)', () => {
 
     // Secrets: the only "@" allowed is the promoter's public contact.
     const json = JSON.stringify({ ...pub, listing: { ...pub.listing, promoterContact: null } });
-    for (const needle of ['joinCode', 'adminPin', '@', 'emergencyContact', 'results', 'serverId', 'FRNC26', '1050']) {
+    for (const needle of ['joinCode', 'adminPin', '@', 'emergencyContact', 'results', 'serverId', 'FRNC26', '1050', '482916']) {
       assert.equal(json.includes(needle), false, `public shape leaked "${needle}"`);
     }
   });

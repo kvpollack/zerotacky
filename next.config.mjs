@@ -1,7 +1,38 @@
+// Security headers (audit SEC-04). The enforced set cannot break a page: no framing, no MIME sniffing, a trimmed
+// referrer, no plugins, no <base> hijack. The full content policy ships as Report-Only first, so a browser console
+// shows what it would block (Supabase REST / auth / realtime / storage and same-origin Vercel Analytics are allowed)
+// before it is enforced.
+const supabaseOrigin = (() => {
+  try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').origin } catch { return '' }
+})()
+const supabaseWs = supabaseOrigin.replace(/^http/, 'ws')
+export const ENFORCED_CSP = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+export const REPORT_ONLY_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${supabaseOrigin}`.trim(),
+  "font-src 'self' data:",
+  `connect-src 'self' ${supabaseOrigin} ${supabaseWs}`.replace(/\s+/g, ' ').trim(),
+  "frame-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "form-action 'self'",
+].join('; ')
+export const SECURITY_HEADERS = [
+  { key: 'Content-Security-Policy', value: ENFORCED_CSP },
+  { key: 'Content-Security-Policy-Report-Only', value: REPORT_ONLY_CSP },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+]
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  typescript: {
-    ignoreBuildErrors: true,
+  // SEC-16: type errors fail the build (ignoreBuildErrors was on until 12/28).
+  async headers() {
+    return [{ source: '/:path*', headers: SECURITY_HEADERS }]
   },
   images: {
     unoptimized: true,

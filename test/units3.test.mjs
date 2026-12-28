@@ -94,7 +94,7 @@ describe('KM-03: result rows carry their unit; the server refuses a mismatch and
     const judge = phone(srv, 'judge1', P.getInitialSeedState('york-iron-2026'));
     const remote = await judge.ctl.lookupJoinCode(link.joinCode);
     judge.state = remote.state;
-    judge.ctl.attach(remote); await judge.ctl.checkAdminPin('1050');
+    judge.ctl.attach(remote); await judge.ctl.checkAdminPin(srv.db.meets[0].admin_pin);
     assert.equal(judge.state.meet.units, 'metric');
     srv.setOffline(true);
     judge.mutate((s) => score(s, 0, 0, { reps: 4 }, T += 1000));   // a 4-rep set scored while the pad said kg

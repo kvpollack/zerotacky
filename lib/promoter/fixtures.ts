@@ -37,7 +37,7 @@ function buildUpcomingMeetState(): AppState {
       slug: 'iron-furnace-classic-2026',
       isDemo: false,
       collarWeightPerPair: 5,
-      adminPin: '1050',
+      adminPin: '482916',   // fixture only; 064 retired the shared 1050
     },
   };
 
@@ -134,7 +134,7 @@ function buildLiveMeetState(): AppState {
       slug: 'steel-river-showdown-2026',
       isDemo: false,
       collarWeightPerPair: 5,
-      adminPin: '1050',
+      adminPin: '482916',   // fixture only; 064 retired the shared 1050
     },
   };
 
@@ -194,7 +194,7 @@ function buildCompletedMeetState(): AppState {
       slug: 'susquehanna-summer-anvil-2026',
       isDemo: false,
       collarWeightPerPair: 0,
-      adminPin: '1050',
+      adminPin: '482916',   // fixture only; 064 retired the shared 1050
     },
   };
 

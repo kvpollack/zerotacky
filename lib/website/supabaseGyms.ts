@@ -4,6 +4,7 @@
 import { GYM_EQUIPMENT } from './gymEquipment';
 import type { DayPassAvailability, GymEquipmentItem, IntroSessions, StrongmanGymListing } from './types';
 import { parseTheme } from './theme';
+import { httpUrl } from './safeUrl';
 
 export const PUBLIC_GYM_COLS =
   'id,slug,name,status,gym_type,street_address,city,state,zip,lat,lng,website_url,phone,instagram,contact,' +
@@ -80,14 +81,14 @@ export function mapGymRowToListing(row: GymRow): StrongmanGymListing {
     state: row.state,
     ...(street ? { streetAddress: street } : {}),
     ...(row.zip ? { postalCode: row.zip } : {}),
-    ...(row.website_url ? { websiteUrl: row.website_url } : {}),
+    ...(httpUrl(row.website_url) ? { websiteUrl: httpUrl(row.website_url) } : {}),   // SEC-12: http(s) links only
     ...(contactLine(row) ? { contactInfo: contactLine(row) } : {}),
     dayPassAvailability: row.day_pass_availability,
     ...(row.intro_sessions && row.intro_sessions !== 'not_provided' ? { introSessions: normalizeIntroSessions(row.intro_sessions) } : {}),
     ...(row.intro_sessions_note?.trim() ? { introSessionsNote: row.intro_sessions_note.trim() } : {}),
-    ...(row.intro_sessions_url?.trim() ? { introSessionsUrl: row.intro_sessions_url.trim() } : {}),
+    ...(httpUrl(row.intro_sessions_url) ? { introSessionsUrl: httpUrl(row.intro_sessions_url) } : {}),
     ...(row.day_pass_price ? { dayPassPriceDisplay: /^\d+(\.\d{1,2})?$/.test(row.day_pass_price.trim()) ? `$${row.day_pass_price.trim()}` : row.day_pass_price } : {}),
-    ...(row.day_pass_url ? { dayPassBookingUrl: row.day_pass_url } : {}),
+    ...(httpUrl(row.day_pass_url) ? { dayPassBookingUrl: httpUrl(row.day_pass_url) } : {}),
     ...(row.drop_in_policy ? { dropInPolicy: row.drop_in_policy } : {}),
     ...(row.drop_in_hours ? { dropInHours: row.drop_in_hours } : {}),
     implementTags: ids.map(equipmentLabel),

@@ -7,6 +7,11 @@ import { readSyncEnv } from '@/lib/sync/client';
 import { fetchProfile, saveProfile, setUsername as rpcSetUsername, usernameAvailable as rpcUsernameAvailable, type Profile, type ProfilePatch } from './profile';
 import { avatarPublicUrl, removeAvatar, replaceAvatar } from './avatar';
 
+/** Supabase's answer to a magic-link request for an address with no account, when sign-ups by link are off. */
+export function isUnknownOtpAccount(e: { message?: string; code?: string } | null | undefined): boolean {
+  return !!e && (e.code === 'otp_disabled' || /signups? not allowed for otp/i.test(e.message ?? ''));
+}
+
 // Session + profile for the current tab. `enabled` is false on builds without Supabase env, in which case
 // everything is null and the actions throw a plain message. Token refreshes flow through onAuthStateChange,
 // so anything holding `session.access_token` (live sync) sees the new one without a reload.
@@ -125,8 +130,11 @@ export function useAuth(): AuthState {
   const sendMagicLink = useCallback(async (email: string) => {
     if (!sb) throw new Error(NOT_CONFIGURED);
     setError(null);
-    const { error: e } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: accountRedirectUrl() } });
-    if (e) throw new Error(e.message);
+    // SEC-14: a magic link signs an existing account in and never creates one (an account made this way had no date of
+    // birth and took its display name from the email). Supabase answers "Signups not allowed for otp" for an unknown
+    // address; that is swallowed so the form says the same thing either way and does not reveal who has an account.
+    const { error: e } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: accountRedirectUrl(), shouldCreateUser: false } });
+    if (e && !isUnknownOtpAccount(e)) throw new Error(e.message);
   }, [sb]);
 
   const sendPasswordReset = useCallback(async (email: string) => {

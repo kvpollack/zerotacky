@@ -103,7 +103,7 @@ export default function SignInForm({ auth, defaultMode = 'signin', returnTo, idP
         return r === 'check_email' ? `Check ${email.trim()} for a confirmation link. Opening it signs you in and brings you back here.` : undefined;
       });
     }
-    return run(async () => { rememberReturnTo(returnTo); await auth.sendMagicLink(email); return `Magic link sent to ${email.trim()}. Opening it signs you in and brings you back here.`; });
+    return run(async () => { rememberReturnTo(returnTo); await auth.sendMagicLink(email); return `If ${email.trim()} has a ZeroTacky account, a magic link is on its way. Opening it signs you in and brings you back here. New here? Use Create account.`; });
   };
   const tabs: Array<[SignInMode, string]> = [['signin', 'Sign in'], ['signup', 'Create account'], ['magic', 'Email me a link']];
 

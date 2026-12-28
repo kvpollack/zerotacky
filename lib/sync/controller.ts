@@ -316,9 +316,10 @@ export class SyncController {
       this.seedKnown(state);
       // 011: the owner writes scores as a member, and also proves the PIN it just set and carries the grant like a judge
       // would (a judge-style unlock on this phone later reuses it). Best effort: a refusal here does not undo the publish.
-      if (!link.grant) {
+      // 064 (SEC-01): a phone that holds no PIN asks for nothing; there is no shared default to try.
+      if (!link.grant && state.meet.adminPin) {
         try {
-          const token = await checkAdminPin(this.o.client, out.joinCode, state.meet.adminPin || '1050', this.o.deviceId);
+          const token = await checkAdminPin(this.o.client, out.joinCode, state.meet.adminPin, this.o.deviceId);
           if (token && this.link?.meetId === out.id) this.setLink({ ...this.link, grant: token });
         } catch { /* member phones do not need it; a judge-style unlock can still mint one later */ }
       }

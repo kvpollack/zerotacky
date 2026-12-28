@@ -101,8 +101,9 @@ export async function previewInvite(sb: SupabaseClient, token: string): Promise<
   if (error) throw new Error(rpcErr(error));
   return (data ?? { status: 'unknown' }) as InvitePreview;
 }
-export async function redeemInvite(sb: SupabaseClient, token: string): Promise<RedeemResult> {
-  const { data, error } = await sb.rpc('zt_redeem_invite', { p_token: token });
+/** 064 (SEC-02): on a meet, the previous owner leaves unless `keepPreviousOwner` is set. Gym invites ignore it. */
+export async function redeemInvite(sb: SupabaseClient, token: string, keepPreviousOwner = false): Promise<RedeemResult> {
+  const { data, error } = await sb.rpc('zt_redeem_invite', { p_token: token, p_keep_previous_owner: keepPreviousOwner });
   if (error) throw new Error(rpcErr(error));
   return data as RedeemResult;
 }

@@ -14,14 +14,15 @@ describe('slugify & createBlankMeet', () => {
     assert.equal(MB.slugify('!!!'), 'meet');
   });
 
-  test('createBlankMeet initializes two stations, empty arrays, isDemo false, adminPin 1050, and all plates', () => {
+  test('createBlankMeet initializes two stations, empty arrays, isDemo false, a random 6-digit adminPin, and all plates', () => {
     const s = MB.createBlankMeet('Keystone State Strongman', '2026-11-14');
     assert.match(s.meet.id, /^meet-\d+/);
     assert.equal(s.meet.name, 'Keystone State Strongman');
     assert.equal(s.meet.date, '2026-11-14');
     assert.equal(s.meet.slug, 'keystone-state-strongman');
     assert.equal(s.meet.isDemo, false);
-    assert.equal(s.meet.adminPin, '1050');
+    assert.match(s.meet.adminPin, /^[0-9]{6}$/);   // 064 (SEC-01): no shared starting PIN
+    assert.notEqual(s.meet.adminPin, '1050');
     assert.deepEqual(s.meet.stations, [
       { id: 'A', label: 'Station 1' },
       { id: 'B', label: 'Station 2' },

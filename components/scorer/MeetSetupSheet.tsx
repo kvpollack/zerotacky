@@ -9,6 +9,7 @@ import { THEMES } from '@/lib/constants';
 import { DEFAULT_PLATES, UNITS_OPTIONS, normalizeUnits, weightUnit, weightUnitWord, distanceUnitWord } from '@/lib/units';
 import { planUnitFlip, slugify, validateMeet } from '@/lib/meetBuilder';
 import { DEFAULT_PRESET_ID, MEET_PRESETS } from '@/lib/presets';
+import { randomPin, RETIRED_DEFAULT_PIN, RETIRED_PIN_NOTE } from '@/lib/pin';
 import { hasCustomEventOrder, moveEventInOrder, stationEvents } from '@/lib/engine';
 import { RUN_ORDER_OPTIONS, TIEBREAK_OPTIONS } from '@/components/setup/builder/MeetSection';
 import EventForm from '@/components/setup/builder/EventForm';
@@ -261,7 +262,7 @@ function MeetDetails(props: MeetSetupSheetProps) {
         <Field label="Meet Date">
           <TextInput type="date" value={meet.date || ''} onChange={(e) => updateMeetConfig({ date: e.target.value })} />
         </Field>
-        <Field label="Admin PIN (4–6 Digits)" note={meet.adminPin ? undefined : 'Empty: this phone does not hold the PIN (it joined by code or opened a demo). Publishing keeps the PIN the meet already has; set one here before a first publish.'}>
+        <Field label="Admin PIN (4–6 Digits)" note={meet.adminPin === RETIRED_DEFAULT_PIN ? RETIRED_PIN_NOTE : meet.adminPin ? undefined : 'Empty: this phone does not hold the PIN (it joined by code or opened a demo). Publishing keeps the PIN the meet already has; set one here before a first publish.'}>
           <TextInput
             type="text"
             inputMode="numeric"
@@ -270,9 +271,10 @@ function MeetDetails(props: MeetSetupSheetProps) {
             placeholder="4 to 6 digits"
             onChange={(e) => updateMeetConfig({ adminPin: e.target.value.replace(/\D/g, '').slice(0, 6) })}
             onBlur={() => {
-              // R1: an absent PIN (phone that joined by code) stays absent; a typed PIN shorter than 4 digits resets
+              // R1: an absent PIN (phone that joined by code) stays absent; a typed PIN shorter than 4 digits is replaced
+              // by a fresh random one (064: there is no shared default to fall back to)
               const cur = String(meet.adminPin ?? '');
-              if (cur.length > 0 && cur.length < 4) updateMeetConfig({ adminPin: '1050' });
+              if (cur.length > 0 && cur.length < 4) updateMeetConfig({ adminPin: randomPin() });
             }}
           />
         </Field>
