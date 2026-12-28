@@ -101,7 +101,7 @@ export function fakeServer() {
       if (existing && typeof m.updated_at === 'string' && m.updated_at !== existing.updated_at) return reply(400, { code: 'P0001', message: `STALE_CONFIG: the setup changed on the server at ${existing.updated_at}; this phone last applied ${m.updated_at}` });
       delete m.updated_at;
       const stamp = serverNow();
-      upsert('meets', [{ ...m, join_code, updated_at: stamp }]);   // RPC: updated_at = now()
+      upsert('meets', [{ ...m, join_code, updated_at: stamp, _owner: existing?._owner ?? init.headers.Authorization }]);   // RPC: updated_at = now(); _owner stands in for owner_id
       for (const t of ['divisions', 'events', 'athletes']) {
         upsert(t, body[`p_${t}`].map((r) => ({ ...r, meet_id: m.id })));   // RPC stamps children with the resolved id
         const keep = new Set(body[`p_${t}`].map((r) => r.id));
@@ -116,7 +116,14 @@ export function fakeServer() {
     if (init.method === 'GET') {
       const sel = u.searchParams.get('select');
       if (table === 'meets' && sel && sel.split(',').some((c) => !PUBLIC_MEET_COLS.includes(c))) return reply(401, { message: 'permission denied for table meets' });
-      const rows = select(table, u.searchParams);
+      let rows = select(table, u.searchParams);
+      // 065 (SEC-06) meets_read: listed, or the request names the slug (x-zt-slug), or carries the join code
+      // (x-zt-join), or comes from the account that owns the meet. A request that names nothing gets listed meets.
+      if (table === 'meets') {
+        const h = init.headers ?? {};
+        rows = rows.filter((m) => m.is_public_listed === true || (!!h['x-zt-slug'] && h['x-zt-slug'] === m.slug)
+          || (!!h['x-zt-join'] && h['x-zt-join'] === m.join_code) || (!!m._owner && h.Authorization === m._owner));
+      }
       return reply(200, table === 'meets' ? rows.map(publicMeet) : rows);
     }
     if (init.method === 'POST') {
@@ -156,7 +163,7 @@ if (import.meta.main) {
   }
   const CORS = {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'apikey, authorization, content-type, prefer, x-zt-join, x-zt-grant',
+    'Access-Control-Allow-Headers': 'apikey, authorization, content-type, prefer, x-zt-join, x-zt-grant, x-zt-slug',
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   };
   Bun.serve({

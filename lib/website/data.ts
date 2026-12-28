@@ -216,7 +216,7 @@ export async function getPublicShowBySlug(
   }
 
   try {
-    const meets = await client.select<MeetListingRow>(
+    const meets = await client.withSlug(slugKey).select<MeetListingRow>(   // 065: the slug is named, so the 037 case below still reads
       'meets',
       // 037 retention: an unlisted meet whose results were submitted to the federation keeps its show page (the URL
       // in the federation email must stay viewable for 365 days). /shows itself still lists only is_public_listed.
@@ -385,7 +385,7 @@ export async function getAthleteShowHistory(
         try {
           const q = `meet_id=eq.${row.meet_id}`;
           const [meets, divisions, events, athletes, results] = await Promise.all([
-            client.select<MeetListingRow>('meets', `id=eq.${row.meet_id}&select=${PUBLIC_SHOW_MEET_COLS}&limit=1`),
+            client.withSlug(row.slug).select<MeetListingRow>('meets', `id=eq.${row.meet_id}&select=${PUBLIC_SHOW_MEET_COLS}&limit=1`),   // 065: a finished meet may be unlisted
             client.select<DivisionRow>('divisions', `${q}&order=sort_order.asc`),
             client.select<EventRow>('events', `${q}&order=event_number.asc`),
             client.select<AthleteRow>('athletes', q),
@@ -460,7 +460,7 @@ export async function getScoreboardMeta(slug: string, opts: ShowDataOptions = {}
   const client = resolveClient(opts);
   if (client) {
     try {
-      const rows = await client.select<{ name: string; is_demo: boolean }>(
+      const rows = await client.withSlug(slugKey).select<{ name: string; is_demo: boolean }>(
         'meets',
         `slug=eq.${encodeURIComponent(slugKey)}&select=name,is_demo&limit=1`
       );

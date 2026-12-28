@@ -1,6 +1,9 @@
 // Minimal PostgREST client over fetch. No SDK: adding one would require regenerating pnpm-lock.yaml,
 // which no machine in this project can do. Every call carries the anon key; judge/pit-crew devices
 // also carry the meet join code in `x-zt-join`, which the RLS policies check server-side.
+// 065 (security audit SEC-06): the meets table answers an anonymous read only for a listed meet, a meet whose join
+// code the request carries, or the meet whose slug the request names in `x-zt-slug`. A board or show page opened by
+// link names its slug; a list request names none and gets listed meets only.
 
 export interface SyncConfig {
   url: string;          // https://xxxx.supabase.co
@@ -8,7 +11,14 @@ export interface SyncConfig {
   joinCode?: string;
   grantToken?: string;  // 011: judge grant issued by zt_check_admin_pin; results/live_state writes need it (x-zt-grant)
   accessToken?: string; // signed-in promoter's Supabase JWT (v2); falls back to anon key
+  slug?: string;        // 065: the meet this client was opened for by link (x-zt-slug)
   fetchImpl?: typeof fetch;
+}
+
+/** The slug as a header value, or undefined when it is not one a meet can have (a header cannot hold every string). */
+export function slugHeader(slug: string | null | undefined): string | undefined {
+  const s = String(slug ?? '').trim();
+  return /^[A-Za-z0-9][A-Za-z0-9._~-]{0,199}$/.test(s) ? s : undefined;
 }
 
 export class SyncError extends Error {
@@ -28,6 +38,7 @@ export interface SyncClient {
   rpc<T = unknown>(fn: string, args: Record<string, unknown>): Promise<T>;
   withJoinCode(code: string, grantToken?: string | null): SyncClient;
   withAccessToken(token: string | null | undefined): SyncClient; // v2: signed-in promoter; null = back to anon
+  withSlug(slug: string | null | undefined): SyncClient;         // 065: reads of an unlisted meet opened by its link
 }
 
 export function readSyncEnv(): { url: string; anonKey: string } | null {
@@ -52,6 +63,7 @@ export function createSyncClient(cfg: SyncConfig): SyncClient {
     };
     if (cfg.joinCode) h['x-zt-join'] = cfg.joinCode;
     if (cfg.grantToken) h['x-zt-grant'] = cfg.grantToken;
+    if (cfg.slug) h['x-zt-slug'] = cfg.slug;
     return h;
   };
 
@@ -88,6 +100,7 @@ export function createSyncClient(cfg: SyncConfig): SyncClient {
     rpc: (fn, args) => call(`/rest/v1/rpc/${fn}`, { method: 'POST', headers: headers(), body: JSON.stringify(args) }),
     withJoinCode: (code, grantToken) => createSyncClient({ ...cfg, joinCode: code, grantToken: grantToken ?? undefined }),
     withAccessToken: (token) => createSyncClient({ ...cfg, accessToken: token || undefined }),
+    withSlug: (slug) => createSyncClient({ ...cfg, slug: slugHeader(slug) }),
   };
   return client;
 }

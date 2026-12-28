@@ -10,7 +10,7 @@ const mem = (o = {}) => ({ getItem: (k) => (k in o ? o[k] : null) });
 const state = (over = {}) => JSON.stringify({ meet: { id: 'm1', name: 'Strongfest 2026', ...over.meet }, divisions: [], events: [], athletes: over.athletes ?? [], results: over.results ?? [] });
 const link = (role = 'device', extra = {}) => JSON.stringify({ meetId: 'u1', localMeetId: 'm1', slug: 'strongfest-2026', joinCode: 'NS4J82', role, since: null, ...extra });
 const rwMem = (o = {}) => { const m = new Map(Object.entries(o)); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), _m: m }; };
-const statusClient = (rows, log = []) => ({ select: async (table, query) => { log.push({ table, query }); if (rows instanceof Error) throw rows; return rows; } });
+const statusClient = (rows, log = [], joinCode = null) => ({ select: async (table, query) => { log.push({ table, query, joinCode }); if (rows instanceof Error) throw rows; return rows; }, withJoinCode: (code) => statusClient(rows, log, code) });
 
 describe('root splash: readResume', () => {
   test('empty phone -> nothing to resume', () => {

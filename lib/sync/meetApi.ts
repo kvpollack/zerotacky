@@ -89,8 +89,9 @@ function toRemoteMeet(meet: MeetRow, kids: Awaited<ReturnType<typeof fetchChildr
   };
 }
 
+// 065 (SEC-06): the request names the slug (x-zt-slug), which is what lets it read a meet that is not listed.
 export async function fetchMeetBySlug(client: SyncClient, slug: string): Promise<RemoteMeet | null> {
-  const meets = await client.select<MeetRow>('meets', `slug=eq.${encodeURIComponent(slug)}&select=${MEET_COLS}&limit=1`);
+  const meets = await client.withSlug(slug).select<MeetRow>('meets', `slug=eq.${encodeURIComponent(slug)}&select=${MEET_COLS}&limit=1`);
   if (meets.length === 0) return null;
   return toRemoteMeet(meets[0], await fetchChildren(client, meets[0].id));
 }

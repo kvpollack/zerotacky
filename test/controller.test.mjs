@@ -513,6 +513,7 @@ function a4FakeClient(log, { token = null, joinCode = null, auto = true } = {}) 
     rpc: (fn, args) => pend('rpc', fn, { args, autoValue: { id: 'srv-uuid-1', join_code: 'ABC234' } }),
     withJoinCode: (code) => a4FakeClient(log, { token, joinCode: code, auto }),
     withAccessToken: (t) => a4FakeClient(log, { token: t ?? null, joinCode, auto }),
+    withSlug: () => client,
   };
   return client;
 }

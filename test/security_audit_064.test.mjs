@@ -33,9 +33,8 @@ function latest(name) {
 }
 
 describe('064 migration text', () => {
-  test('064 exists and is the newest migration', () => {
+  test('064 exists', () => {
     assert.ok(m064, '064_*.sql is present');
-    assert.equal(files[files.length - 1], m064.f);
   });
 
   test('SEC-01: random default, rotation, and a guard on every write of admin_pin', () => {

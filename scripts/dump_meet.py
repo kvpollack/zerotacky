@@ -97,11 +97,12 @@ class Api:
         except urllib.error.URLError as e:
             sys.exit(f"{method} {path} -> {e.reason}")
 
-    def get_all(self, table: str, query: str) -> list[dict]:
+    def get_all(self, table: str, query: str, slug: str | None = None) -> list[dict]:
         rows: list[dict] = []
         start = 0
+        named = {"x-zt-slug": slug} if slug else {}   # 065: an unlisted meet answers a read that names its slug
         while True:
-            page = self._req("GET", f"/rest/v1/{table}?{query}", headers={"Range": f"{start}-{start + PAGE - 1}"})
+            page = self._req("GET", f"/rest/v1/{table}?{query}", headers={"Range": f"{start}-{start + PAGE - 1}", **named})
             rows.extend(page)
             if len(page) < PAGE:
                 return rows
@@ -119,7 +120,7 @@ def dump(api: Api, slug: str, out_dir: Path, join_code: str | None) -> Path:
         if meet["slug"] != slug:
             sys.exit(f"join code {join_code} belongs to slug {meet['slug']!r}, not {slug!r}")
     else:
-        rows = api.get_all("meets", f"slug=eq.{urllib.parse.quote(slug)}&select={','.join(MEET_PUBLIC_COLS)}")
+        rows = api.get_all("meets", f"slug=eq.{urllib.parse.quote(slug)}&select={','.join(MEET_PUBLIC_COLS)}", slug=slug)
         if not rows:
             sys.exit(f"no meet with slug {slug!r} at {api.url}")
         meet = rows[0]

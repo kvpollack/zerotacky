@@ -7,7 +7,7 @@ const FX = await import(`${ROOT}/lib/website/fixtures.ts`);
 
 // Astra 10/19: R-L3 (slug decode must never throw), R-L2 (demos-off respected in fallbacks), R-M6 (real meet wins the
 // slug over a demo fixture for scoreboard metadata).
-const fakeClient = (rows) => ({ select: async () => rows, upsert: async () => {}, insert: async () => [], update: async () => {}, del: async () => {}, rpc: async () => null, withJoinCode() { return this; }, withAccessToken() { return this; } });
+const fakeClient = (rows) => ({ select: async () => rows, upsert: async () => {}, insert: async () => [], update: async () => {}, del: async () => {}, rpc: async () => null, withJoinCode() { return this; }, withAccessToken() { return this; }, withSlug() { return this; } });
 
 describe('website data fallbacks', () => {
   test('cleanSlug decodes once and survives a bare percent sign', () => {

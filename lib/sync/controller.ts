@@ -199,6 +199,11 @@ export class SyncController {
   private get writer(): SyncClient {
     return this.link ? this.o.client.withJoinCode(this.link.joinCode, this.link.grant ?? null) : this.o.client;
   }
+  // 065 (SEC-06): the meets row of an unlisted meet is readable only with its join code (or as a member), so the
+  // linked phone's pulls carry the code too. The grant stays off reads.
+  private get reader(): SyncClient {
+    return this.link ? this.o.client.withJoinCode(this.link.joinCode, null) : this.o.client;
+  }
 
   private persistQueue(): void { writeQueue(this.o.storage, this.queue); }
 
@@ -519,7 +524,7 @@ export class SyncController {
     if (!this.link || this.paused) return null;
     const gen = this.session;
     const hasPendingAthletes = this.queue.some((q) => q.table === 'athletes');
-    const { results, athletes, latestIso, meetUpdatedAt, competitionStatus, resultsStatus } = await pullChanges(this.o.client, this.link.meetId, this.link.since);
+    const { results, athletes, latestIso, meetUpdatedAt, competitionStatus, resultsStatus } = await pullChanges(this.reader, this.link.meetId, this.link.since);
     if (!this.link || gen !== this.session) return null;   // unlinked or re-authenticated while awaiting
     if (competitionStatus !== (this.link.competitionStatus ?? null) || resultsStatus !== (this.link.resultsStatus ?? null)) {
       this.link = { ...this.link, competitionStatus, resultsStatus }; writeLink(this.o.storage, this.link);
@@ -533,7 +538,7 @@ export class SyncController {
     if (meetUpdatedAt && meetUpdatedAt !== (this.link.configAt ?? null)) {
       const reread = this.link.role === 'device' || (this.link.role === 'admin' && !!this.link.configAt);
       if (reread) {
-        const cfg = await fetchMeetConfig(this.o.client, this.link.meetId);
+        const cfg = await fetchMeetConfig(this.reader, this.link.meetId);
         if (!this.link || gen !== this.session) return null;
         if (cfg) patch.config = cfg;
       }

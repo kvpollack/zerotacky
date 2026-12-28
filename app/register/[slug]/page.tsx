@@ -39,7 +39,7 @@ async function meetExists(slug: string): Promise<boolean> {
   const key = cleanSlug(slug);
   if (!key) return false;
   try {
-    const rows = await createSyncClient(env).select<{ id: string }>('meets', `slug=eq.${encodeURIComponent(key)}&is_demo=eq.false&select=id&limit=1`);
+    const rows = await createSyncClient(env).withSlug(key).select<{ id: string }>('meets', `slug=eq.${encodeURIComponent(key)}&is_demo=eq.false&select=id&limit=1`);
     return rows.length > 0;
   } catch {
     return true; // a backend hiccup must not turn a real meet into a 404; the client shows its own error

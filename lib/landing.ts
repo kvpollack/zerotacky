@@ -52,7 +52,8 @@ export async function refreshResumeStatus(storage: Pick<Storage, 'getItem' | 'se
   const link = readLink(storage);
   if (!link) return false;
   try {
-    const rows = await client.select<{ competition_status: string | null }>('meets', `id=eq.${link.meetId}&select=competition_status&limit=1`);
+    // 065 (SEC-06): an unlisted meet answers this phone because the request carries its join code
+    const rows = await (link.joinCode ? client.withJoinCode(link.joinCode) : client).select<{ competition_status: string | null }>('meets', `id=eq.${link.meetId}&select=competition_status&limit=1`);
     const status = rows[0]?.competition_status ?? null;
     if (rows.length && status !== (link.competitionStatus ?? null)) writeLink(storage, { ...link, competitionStatus: status });
     return meetIsOver(status);

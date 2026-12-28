@@ -31,7 +31,7 @@ const POLL_MS = 4000;
 // toggles phone/TV too and remembers the choice on this device.
 export default function ScoreboardClient({ slug }: { slug: string }) {
   const env = useMemo(() => readSyncEnv(), []);
-  const client = useMemo(() => (env ? createSyncClient(env) : null), [env]);
+  const client = useMemo(() => (env ? createSyncClient(env).withSlug(slug) : null), [env, slug]);   // 065: every read names the slug, so an unlisted meet's board keeps polling
   const [meet, setMeet] = useState<RemoteMeet | null>(null);
   const [state, setState] = useState<AppState | null>(null);
   const [live, setLive] = useState<LiveStateRow[]>([]);
